@@ -1,0 +1,81 @@
+name: Campus Events CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Start SQL Server LocalDB
+        shell: pwsh
+        run: |
+          $cmd = Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue
+          $exe = if ($cmd) { $cmd.Source } else { $null }
+          if (-not $exe) {
+            $exe = Get-ChildItem 'C:\Program Files\Microsoft SQL Server' -Filter SqlLocalDB.exe -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $exe) {
+            throw 'SQL Server LocalDB is unavailable on this runner.'
+          }
+          & $exe info MSSQLLocalDB 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            & $exe create MSSQLLocalDB
+            if ($LASTEXITCODE -ne 0) { throw 'LocalDB instance creation failed.' }
+          }
+          & $exe start MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { throw 'LocalDB instance startup failed.' }
+          & $exe info MSSQLLocalDB
+
+      - name: Restore
+        run: dotnet restore CampusEvents.slnx
+
+      - name: Build
+        run: dotnet build CampusEvents.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test CampusEvents.slnx -c Release --no-build --logger "trx;LogFileName=CampusEventsCi.trx" --results-directory test-results
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: campus-events-test-results-${{ github.run_id }}
+          path: test-results/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish
+        run: dotnet publish src/CampusEvents/CampusEvents.csproj -c Release --no-build -o artifacts/CampusEvents-Release
+
+      - name: Package and hash Release
+        shell: pwsh
+        run: |
+          Compress-Archive -Path artifacts/CampusEvents-Release/* -DestinationPath campus-events-release.zip -Force
+          $digest = (Get-FileHash campus-events-release.zip -Algorithm SHA256).Hash
+          "Build commit: $env:GITHUB_SHA" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Release ZIP SHA-256: $digest" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Upload Release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: campus-events-release-${{ github.sha }}
+          path: campus-events-release.zip
+          if-no-files-found: error

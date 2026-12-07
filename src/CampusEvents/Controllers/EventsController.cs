@@ -441,7 +441,7 @@ public async Task<IActionResult> Edit(int id)
 		}
 
 		var currentPageSize = pageSize.GetValueOrDefault(DefaultPageSize);
-		var now = DateTime.Now;
+		var now = _timeProvider.GetLocalNow().DateTime;
 
 		IQueryable<Event> query = _context.Events
 			.AsNoTracking()
