@@ -106,6 +106,12 @@ app.MapControllerRoute(
 	name: "default",
 	pattern: "{controller=Home}/{action=Index}/{id?}");
 
+app.MapGet("/health", () => Results.Ok(new
+{
+	status = "healthy",
+	environment = app.Environment.EnvironmentName
+}));
+
 if (app.Environment.IsDevelopment())
 {
 	using var scope = app.Services.CreateScope();

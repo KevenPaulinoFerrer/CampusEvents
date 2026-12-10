@@ -217,15 +217,15 @@ EF Core migrations describe changes to database tables and relationships. Apply 
 1. From the existing code, generate an **idempotent migration script** for review (use the local terminal from the solution root):
 
 ```cmd
-dotnet ef migrations script --idempotent --project .\src\Cems\Cems.csproj ^
-	--startup-project .\src\Cems\Cems.csproj -o .\artifacts\cems-idempotent.sql
+dotnet ef migrations script --idempotent --project .\src\CampusEvents\CampusEvents.csproj ^
+	--startup-project .\src\CampusEvents\CampusEvents.csproj -o .\artifacts\cems-idempotent.sql
 ```
 
 2. Review the generated SQL for the expected tables, Identity tables, indexes and foreign keys. EF Core uses `__EFMigrationsHistory` to remember which migrations have already been applied. Confirm the target database before executing the script. Apply the reviewed migrations with the separately approved **SQL administrator/migrator identity** through the established local EF CLI or authorized deployment procedure. A private, temporary `ConnectionStrings__DefaultConnection` value pointing to the verified Azure SQL database may be supplied to the migration process. **Never display that value in the demonstration, commit it, send it to GitHub Actions, or run the tests against this database.** Remove the temporary setting after migration. If using the existing EF command, run it from the solution root **only after the approval and database identity checks**:
 
 ```cmd
-dotnet ef database update --project .\src\Cems\Cems.csproj ^
-	--startup-project .\src\Cems\Cems.csproj -- --environment Production
+dotnet ef database update --project .\src\CampusEvents\CampusEvents.csproj ^
+	--startup-project .\src\CampusEvents\CampusEvents.csproj -- --environment Production
 ```
 
 3. Using the Azure SQL **Query editor** or an authorized SQL client while authenticated as the SQL administrator, create a **contained database user** solely for CEMS runtime reads/writes. The following is illustrative SQL; generate the runtime password privately and execute it only in the verified `cemsdb` database:
@@ -688,10 +688,10 @@ The following terminal commands generate migration artifacts from the inherited 
 
 ```cmd
 dotnet tool restore
-dotnet ef migrations script --idempotent --project .\src\Cems\Cems.csproj ^
-	--startup-project .\src\Cems\Cems.csproj -o .\artifacts\cems-idempotent.sql
-dotnet ef migrations bundle --project .\src\Cems\Cems.csproj ^
-	--startup-project .\src\Cems\Cems.csproj --self-contained -r linux-x64 ^
+dotnet ef migrations script --idempotent --project .\src\CampusEvents\CampusEvents.csproj ^
+	--startup-project .\src\CampusEvents\CampusEvents.csproj -o .\artifacts\cems-idempotent.sql
+dotnet ef migrations bundle --project .\src\CampusEvents\CampusEvents.csproj ^
+	--startup-project .\src\CampusEvents\CampusEvents.csproj --self-contained -r linux-x64 ^
 	-o .\artifacts\cems-migrate
 ```
 

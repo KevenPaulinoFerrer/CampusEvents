@@ -1,4 +1,5 @@
 using System.Net;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using CampusEvents.Models;
 using CampusEvents.Security;
@@ -110,6 +111,90 @@ public class AuthenticationHttpTests
 			string.Join("; ", result.Errors.Select(error => error.Description)));
 	}
 
+	private static async Task<string> CreateRoleUserAsync(
+		WebApplicationFactory<Program> host,
+		string email,
+		string displayName,
+		params string[] roles)
+	{
+		using var scope = host.Services.CreateScope();
+		var services = scope.ServiceProvider;
+		var users = services.GetRequiredService<UserManager<ApplicationUser>>();
+		var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+		var user = new ApplicationUser
+		{
+			UserName = email,
+			Email = email,
+			DisplayName = displayName
+		};
+		var createResult = await users.CreateAsync(user, ParticipantPassword);
+		Assert.True(
+			createResult.Succeeded,
+			string.Join("; ", createResult.Errors.Select(error => error.Description)));
+
+		foreach (var role in roles)
+		{
+			if (!await roleManager.RoleExistsAsync(role))
+			{
+				var roleResult = await roleManager.CreateAsync(new IdentityRole(role));
+				Assert.True(
+					roleResult.Succeeded,
+					string.Join("; ", roleResult.Errors.Select(error => error.Description)));
+			}
+
+			var addRoleResult = await users.AddToRoleAsync(user, role);
+			Assert.True(
+				addRoleResult.Succeeded,
+				string.Join("; ", addRoleResult.Errors.Select(error => error.Description)));
+		}
+
+		return user.Id;
+	}
+
+	private static async Task<(int EventId, int CategoryId)> CreateOwnedEventAsync(
+		WebApplicationFactory<Program> host,
+		string organizerId,
+		EventStatus status = EventStatus.Draft,
+		string title = "HTTP Lifecycle Event",
+		string? participantId = null)
+	{
+		using var scope = host.Services.CreateScope();
+		var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+		var category = new Category { Name = $"HTTP Category {Guid.NewGuid():N}" };
+		context.Categories.Add(category);
+		await context.SaveChangesAsync();
+
+		var starts = FixedClock().GetLocalNow().DateTime.AddDays(1);
+		var eventItem = new Event
+		{
+			Title = title,
+			Description = "HTTP lifecycle test",
+			Location = "Campus",
+			StartDateTime = starts,
+			EndDateTime = starts.AddHours(2),
+			Capacity = 5,
+			Status = status,
+			CreatedAt = FixedClock().GetLocalNow().DateTime,
+			CategoryId = category.Id,
+			OrganizerId = organizerId
+		};
+		context.Events.Add(eventItem);
+		await context.SaveChangesAsync();
+
+		if (participantId is not null)
+		{
+			context.Registrations.Add(new Registration
+			{
+				EventId = eventItem.Id,
+				UserId = participantId,
+				CreatedAt = FixedClock().GetLocalNow().DateTime
+			});
+			await context.SaveChangesAsync();
+		}
+
+		return (eventItem.Id, category.Id);
+	}
+
 	private static async Task<string> AntiforgeryTokenAsync(
 		HttpClient browser,
 		string getPath)
@@ -144,7 +229,13 @@ public class AuthenticationHttpTests
 			$"Missing antiforgery token on {getPath}");
 	}
 
-	private static async Task SignInAsync(HttpClient browser)
+	private static Task SignInAsync(HttpClient browser) =>
+		SignInAsAsync(browser, ParticipantEmail, "/Participant");
+
+	private static async Task SignInAsAsync(
+		HttpClient browser,
+		string email,
+		string returnUrl = "/Events")
 	{
 		var token = await AntiforgeryTokenAsync(
 			browser,
@@ -153,12 +244,55 @@ public class AuthenticationHttpTests
 			"/Account/Login",
 			new FormUrlEncodedContent(new Dictionary<string, string>
 			{
-				["Email"] = ParticipantEmail,
+				["Email"] = email,
 				["Password"] = ParticipantPassword,
-				["ReturnUrl"] = "/Participant",
+				["ReturnUrl"] = returnUrl,
 				["__RequestVerificationToken"] = token
 			}));
-		Assert.Equal("/Participant", RedirectLocation(response).AbsolutePath);
+		Assert.Equal(returnUrl, RedirectLocation(response).AbsolutePath);
+	}
+
+	private static async Task AssertAccessDeniedAsync(HttpClient browser, string path)
+	{
+		var denied = await browser.GetAsync(path);
+		Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
+		var location = RedirectLocation(denied);
+		Assert.Equal("/Account/AccessDenied", location.AbsolutePath);
+
+		var page = await browser.GetAsync(location);
+		Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
+	}
+
+	private static FormUrlEncodedContent EventForm(
+		string token,
+		int categoryId,
+		string title,
+		DateTime starts,
+		DateTime ends)
+	{
+		return new FormUrlEncodedContent(new Dictionary<string, string>
+		{
+			["Title"] = title,
+			["Description"] = "Organizer workflow verification",
+			["CategoryId"] = categoryId.ToString(CultureInfo.InvariantCulture),
+			["Location"] = "Campus",
+			["StartDateTime"] = starts.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
+			["EndDateTime"] = ends.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
+			["Capacity"] = "5",
+			["__RequestVerificationToken"] = token
+		});
+	}
+
+	private static async Task AssertMissingAntiforgeryRejectedAsync(
+		HttpClient browser,
+		string path)
+	{
+		using var response = await browser.PostAsync(
+			path,
+			new FormUrlEncodedContent(new Dictionary<string, string>()));
+		Assert.True(
+			response.StatusCode == HttpStatusCode.BadRequest,
+			$"POST {path} returned {(int)response.StatusCode}, expected 400.");
 	}
 
 	[Fact]
@@ -311,5 +445,397 @@ public class AuthenticationHttpTests
 		Assert.Equal(
 			"/Account/Login",
 			RedirectLocation(afterLogout).AbsolutePath);
+	}
+
+	[Fact]
+	public async Task Organizer_HttpLifecycle_CreatePublishEditCancelAndDeleteRequiresAntiforgery()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		var organizerId = await CreateRoleUserAsync(
+			host,
+			"organizer-lifecycle@example.test",
+			"Lifecycle Organizer",
+			RoleNames.Organizer);
+		using var browser = CreateBrowserClient(host);
+		await SignInAsAsync(browser, "organizer-lifecycle@example.test");
+
+		int categoryId;
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			var category = new Category { Name = "Organizer Workflow Category" };
+			context.Categories.Add(category);
+			await context.SaveChangesAsync();
+			categoryId = category.Id;
+		}
+
+		var starts = FixedClock().GetLocalNow().DateTime.AddDays(1);
+		var invalidCreateToken = await AntiforgeryTokenAsync(browser, "/Events/Create");
+		var invalidCreate = await browser.PostAsync(
+			"/Events/Create",
+			EventForm(
+				invalidCreateToken,
+				categoryId,
+				"Retained validation input",
+				starts,
+				starts.AddMinutes(-1)));
+		Assert.Equal(HttpStatusCode.OK, invalidCreate.StatusCode);
+		var invalidCreateHtml = await invalidCreate.Content.ReadAsStringAsync();
+		Assert.Contains("Retained validation input", invalidCreateHtml);
+		Assert.Contains("End date and time must be after", invalidCreateHtml);
+
+		var createToken = await AntiforgeryTokenAsync(browser, "/Events/Create");
+		var create = await browser.PostAsync(
+			"/Events/Create",
+			EventForm(createToken, categoryId, "Draft via HTTP", starts, starts.AddHours(2)));
+		Assert.Equal("/Events/Manage", RedirectLocation(create).AbsolutePath);
+
+		int eventId;
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			var created = await context.Events.SingleAsync(item => item.Title == "Draft via HTTP");
+			eventId = created.Id;
+			Assert.Equal(organizerId, created.OrganizerId);
+			Assert.Equal(EventStatus.Draft, created.Status);
+		}
+
+		var missingToken = await browser.PostAsync(
+			$"/Events/Publish/{eventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>()));
+		Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
+
+		var manageToken = await AntiforgeryTokenAsync(browser, "/Events/Manage");
+		var publish = await browser.PostAsync(
+			$"/Events/Publish/{eventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = manageToken
+			}));
+		Assert.Equal("/Events/Manage", RedirectLocation(publish).AbsolutePath);
+		var publishedFeedback = await browser.GetAsync("/Events/Manage");
+		Assert.Contains(
+			"Draft via HTTP was published.",
+			await publishedFeedback.Content.ReadAsStringAsync());
+
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			Assert.Equal(
+				EventStatus.Published,
+				(await context.Events.SingleAsync(item => item.Id == eventId)).Status);
+		}
+
+		var publicCatalog = await browser.GetAsync("/Events");
+		Assert.Contains("Draft via HTTP", await publicCatalog.Content.ReadAsStringAsync());
+
+		var editToken = await AntiforgeryTokenAsync(browser, $"/Events/Edit/{eventId}");
+		var edit = await browser.PostAsync(
+			$"/Events/Edit/{eventId}",
+			EventForm(editToken, categoryId, "Edited via HTTP", starts, starts.AddHours(3)));
+		Assert.Equal("/Events/Manage", RedirectLocation(edit).AbsolutePath);
+
+		var cancelToken = await AntiforgeryTokenAsync(browser, "/Events/Manage");
+		var cancel = await browser.PostAsync(
+			$"/Events/Cancel/{eventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = cancelToken
+			}));
+		Assert.Equal("/Events/Manage", RedirectLocation(cancel).AbsolutePath);
+		var cancelledFeedback = await browser.GetAsync("/Events/Manage");
+		Assert.Contains(
+			"Edited via HTTP was cancelled.",
+			await cancelledFeedback.Content.ReadAsStringAsync());
+
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			var updated = await context.Events.SingleAsync(item => item.Id == eventId);
+			Assert.Equal("Edited via HTTP", updated.Title);
+			Assert.Equal(EventStatus.Cancelled, updated.Status);
+		}
+
+		var secondCreateToken = await AntiforgeryTokenAsync(browser, "/Events/Create");
+		var secondCreate = await browser.PostAsync(
+			"/Events/Create",
+			EventForm(secondCreateToken, categoryId, "Draft to delete", starts, starts.AddHours(2)));
+		Assert.Equal("/Events/Manage", RedirectLocation(secondCreate).AbsolutePath);
+
+		int draftId;
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			draftId = (await context.Events.SingleAsync(item => item.Title == "Draft to delete")).Id;
+		}
+
+		var deleteConfirmation = await browser.GetAsync($"/Events/Delete/{draftId}");
+		Assert.Equal(HttpStatusCode.OK, deleteConfirmation.StatusCode);
+		var deleteConfirmationHtml = await deleteConfirmation.Content.ReadAsStringAsync();
+		Assert.Contains("permanently delete this Draft Event", deleteConfirmationHtml);
+		Assert.Contains("Draft to delete", deleteConfirmationHtml);
+		var deleteToken = await AntiforgeryTokenAsync(browser, $"/Events/Delete/{draftId}");
+		var delete = await browser.PostAsync(
+			$"/Events/DeleteConfirmed/{draftId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = deleteToken
+			}));
+		Assert.Equal("/Events/Manage", RedirectLocation(delete).AbsolutePath);
+
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			Assert.False(await context.Events.AnyAsync(item => item.Id == draftId));
+		}
+	}
+
+	[Fact]
+	public async Task OrganizerRoster_IsOwnerScopedAndAllowsOrganizerAdministratorDualRole()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		var ownerId = await CreateRoleUserAsync(
+			host, "owner-roster@example.test", "Owner", RoleNames.Organizer);
+		var foreignId = await CreateRoleUserAsync(
+			host, "foreign-roster@example.test", "Foreign Organizer", RoleNames.Organizer);
+		var participantId = await CreateRoleUserAsync(
+			host, "participant-roster@example.test", "Roster Participant");
+		var dualRoleId = await CreateRoleUserAsync(
+			host,
+			"dual-roster@example.test",
+			"Dual Role",
+			RoleNames.Organizer,
+			RoleNames.Administrator);
+		var adminOnlyEmail = "admin-only-roster@example.test";
+		await CreateRoleUserAsync(
+			host, adminOnlyEmail, "Admin Only", RoleNames.Administrator);
+		var eventData = await CreateOwnedEventAsync(
+			host,
+			ownerId,
+			EventStatus.Published,
+			"Owner roster event",
+			participantId);
+
+		using (var ownerBrowser = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(ownerBrowser, "owner-roster@example.test");
+			var ownerResponse = await ownerBrowser.GetAsync(
+				$"/Events/Registrations/{eventData.EventId}");
+			Assert.Equal(HttpStatusCode.OK, ownerResponse.StatusCode);
+			var html = await ownerResponse.Content.ReadAsStringAsync();
+			Assert.Contains("Roster Participant", html);
+			Assert.Contains("participant-roster@example.test", html);
+		}
+
+		using (var foreignBrowser = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(foreignBrowser, "foreign-roster@example.test");
+			Assert.Equal(
+				HttpStatusCode.NotFound,
+				(await foreignBrowser.GetAsync($"/Events/Registrations/{eventData.EventId}")).StatusCode);
+			Assert.Equal(
+				HttpStatusCode.NotFound,
+				(await foreignBrowser.GetAsync($"/Events/Edit/{eventData.EventId}")).StatusCode);
+
+			var manageToken = await AntiforgeryTokenAsync(foreignBrowser, "/Events/Manage");
+			var publish = await foreignBrowser.PostAsync(
+				$"/Events/Publish/{eventData.EventId}",
+				new FormUrlEncodedContent(new Dictionary<string, string>
+				{
+					["__RequestVerificationToken"] = manageToken
+				}));
+			Assert.Equal(HttpStatusCode.NotFound, publish.StatusCode);
+		}
+
+		using (var participantBrowser = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(participantBrowser, "participant-roster@example.test");
+			await AssertAccessDeniedAsync(
+				participantBrowser,
+				$"/Events/Registrations/{eventData.EventId}");
+		}
+
+		using (var dualRoleBrowser = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(dualRoleBrowser, "dual-roster@example.test");
+			Assert.Equal(
+				HttpStatusCode.OK,
+				(await dualRoleBrowser.GetAsync($"/Events/Registrations/{eventData.EventId}")).StatusCode);
+		}
+
+		using (var adminOnlyBrowser = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(adminOnlyBrowser, adminOnlyEmail);
+			await AssertAccessDeniedAsync(
+				adminOnlyBrowser,
+				$"/Events/Registrations/{eventData.EventId}");
+		}
+	}
+
+	[Fact]
+	public async Task Administrator_HttpRoleAndCategoryWorkflowsRequireAntiforgery()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		var adminEmail = "admin-workflows@example.test";
+		await CreateRoleUserAsync(
+			host, adminEmail, "Workflow Administrator", RoleNames.Administrator);
+		await CreateRoleUserAsync(
+			host, "organizer-role-bootstrap@example.test", "Organizer Role Bootstrap", RoleNames.Organizer);
+		var targetEmail = "role-target@example.test";
+		var targetId = await CreateRoleUserAsync(host, targetEmail, "Role Target");
+		using var browser = CreateBrowserClient(host);
+		await SignInAsAsync(browser, adminEmail, "/Admin/Index");
+
+		Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/AdminUsers")).StatusCode);
+		Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/AdminCategories")).StatusCode);
+
+		var missingToken = await browser.PostAsync(
+			$"/AdminUsers/GrantOrganizer/{targetId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>()));
+		Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
+
+		var grantToken = await AntiforgeryTokenAsync(browser, "/AdminUsers");
+		var grant = await browser.PostAsync(
+			$"/AdminUsers/GrantOrganizer/{targetId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = grantToken
+			}));
+		Assert.Equal("/AdminUsers", RedirectLocation(grant).AbsolutePath);
+
+		using (var scope = host.Services.CreateScope())
+		{
+			var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+			var target = await users.FindByIdAsync(targetId);
+			Assert.NotNull(target);
+			Assert.True(await users.IsInRoleAsync(target!, RoleNames.Organizer));
+		}
+
+		var removeToken = await AntiforgeryTokenAsync(browser, "/AdminUsers");
+		var remove = await browser.PostAsync(
+			$"/AdminUsers/RemoveOrganizer/{targetId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = removeToken
+			}));
+		Assert.Equal("/AdminUsers", RedirectLocation(remove).AbsolutePath);
+
+		using (var scope = host.Services.CreateScope())
+		{
+			var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+			var target = await users.FindByIdAsync(targetId);
+			Assert.NotNull(target);
+			Assert.False(await users.IsInRoleAsync(target!, RoleNames.Organizer));
+		}
+
+		var categoryToken = await AntiforgeryTokenAsync(browser, "/AdminCategories/Create");
+		var categoryCreate = await browser.PostAsync(
+			"/AdminCategories/Create",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["Name"] = "HTTP Admin Category",
+				["__RequestVerificationToken"] = categoryToken
+			}));
+		Assert.True(
+			categoryCreate.StatusCode == HttpStatusCode.Redirect,
+			await categoryCreate.Content.ReadAsStringAsync());
+		Assert.Equal("/AdminCategories", RedirectLocation(categoryCreate).AbsolutePath);
+
+		int categoryId;
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			categoryId = (await context.Categories.SingleAsync(
+				category => category.Name == "HTTP Admin Category")).Id;
+		}
+
+		var editToken = await AntiforgeryTokenAsync(browser, $"/AdminCategories/Edit/{categoryId}");
+		var categoryEdit = await browser.PostAsync(
+			$"/AdminCategories/Edit/{categoryId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["Name"] = "Updated HTTP Admin Category",
+				["__RequestVerificationToken"] = editToken
+			}));
+		Assert.Equal("/AdminCategories", RedirectLocation(categoryEdit).AbsolutePath);
+
+		var deleteToken = await AntiforgeryTokenAsync(browser, $"/AdminCategories/Delete/{categoryId}");
+		var categoryDelete = await browser.PostAsync(
+			$"/AdminCategories/DeleteConfirmed/{categoryId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = deleteToken
+			}));
+		Assert.Equal("/AdminCategories", RedirectLocation(categoryDelete).AbsolutePath);
+
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			Assert.False(await context.Categories.AnyAsync(
+				category => category.Id == categoryId));
+		}
+
+		using (var nonAdministrator = CreateBrowserClient(host))
+		{
+			await CreateRoleUserAsync(host, "not-admin@example.test", "Not Administrator");
+			await SignInAsAsync(nonAdministrator, "not-admin@example.test");
+			await AssertAccessDeniedAsync(nonAdministrator, "/AdminUsers");
+			await AssertAccessDeniedAsync(nonAdministrator, "/AdminCategories");
+		}
+	}
+
+	[Fact]
+	public async Task EveryStateChangingPost_RejectsMissingAntiforgeryToken()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		await CreateRoleUserAsync(
+			host, "organizer-csrf@example.test", "CSRF Organizer", RoleNames.Organizer);
+		await CreateRoleUserAsync(
+			host, "admin-csrf@example.test", "CSRF Administrator", RoleNames.Administrator);
+		await CreateRoleUserAsync(host, "participant-csrf@example.test", "CSRF Participant");
+		var targetId = await CreateRoleUserAsync(host, "target-csrf@example.test", "CSRF Target");
+
+		using (var anonymous = CreateBrowserClient(host))
+		{
+			await AssertMissingAntiforgeryRejectedAsync(anonymous, "/Account/Register");
+			await AssertMissingAntiforgeryRejectedAsync(anonymous, "/Account/Login");
+		}
+
+		using (var participant = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(participant, "participant-csrf@example.test");
+			await AssertMissingAntiforgeryRejectedAsync(participant, "/Account/Logout");
+			await AssertMissingAntiforgeryRejectedAsync(participant, "/Registrations/Register/1");
+			await AssertMissingAntiforgeryRejectedAsync(participant, "/Registrations/Cancel/1");
+		}
+
+		using (var organizer = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(organizer, "organizer-csrf@example.test");
+			await AssertMissingAntiforgeryRejectedAsync(organizer, "/Events/Create");
+			await AssertMissingAntiforgeryRejectedAsync(organizer, "/Events/Publish/1");
+			await AssertMissingAntiforgeryRejectedAsync(organizer, "/Events/Cancel/1");
+			await AssertMissingAntiforgeryRejectedAsync(organizer, "/Events/Edit/1");
+			await AssertMissingAntiforgeryRejectedAsync(organizer, "/Events/DeleteConfirmed/1");
+		}
+
+		using (var administrator = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(administrator, "admin-csrf@example.test");
+			await AssertMissingAntiforgeryRejectedAsync(administrator, "/Admin/CancelEvent/1");
+			await AssertMissingAntiforgeryRejectedAsync(administrator, "/AdminCategories/Create");
+			await AssertMissingAntiforgeryRejectedAsync(administrator, "/AdminCategories/Edit/1");
+			await AssertMissingAntiforgeryRejectedAsync(administrator, "/AdminCategories/DeleteConfirmed/1");
+			await AssertMissingAntiforgeryRejectedAsync(
+				administrator,
+				$"/AdminUsers/GrantOrganizer/{targetId}");
+			await AssertMissingAntiforgeryRejectedAsync(
+				administrator,
+				$"/AdminUsers/RemoveOrganizer/{targetId}");
+		}
 	}
 }
