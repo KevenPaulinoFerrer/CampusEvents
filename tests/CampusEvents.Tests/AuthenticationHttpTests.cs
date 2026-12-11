@@ -296,6 +296,80 @@ public class AuthenticationHttpTests
 	}
 
 	[Fact]
+	public async Task PrimaryNavigation_ShowsActionsForTheAuthenticatedRoles()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		await CreateParticipantAsync(host);
+		await CreateRoleUserAsync(
+			host,
+			"navigation-organizer@example.test",
+			"Navigation Organizer",
+			RoleNames.Organizer);
+		await CreateRoleUserAsync(
+			host,
+			"navigation-administrator@example.test",
+			"Navigation Administrator",
+			RoleNames.Administrator);
+		await CreateRoleUserAsync(
+			host,
+			"navigation-dual@example.test",
+			"Navigation Dual Role",
+			RoleNames.Organizer,
+			RoleNames.Administrator);
+
+		using (var anonymous = CreateBrowserClient(host))
+		{
+			var html = await (await anonymous.GetAsync("/Events")).Content.ReadAsStringAsync();
+			Assert.Contains("aria-label=\"Primary navigation\"", html);
+			Assert.Contains("href=\"/Account/Register\"", html);
+			Assert.Contains("href=\"/Account/Login\"", html);
+			Assert.DoesNotContain("href=\"/Participant\"", html);
+			Assert.DoesNotContain("href=\"/Registrations/Mine\"", html);
+			Assert.DoesNotContain("href=\"/Events/Manage\"", html);
+			Assert.DoesNotContain("href=\"/Admin\"", html);
+		}
+
+		using (var participant = CreateBrowserClient(host))
+		{
+			await SignInAsync(participant);
+			var html = await (await participant.GetAsync("/Events")).Content.ReadAsStringAsync();
+			Assert.Contains("href=\"/Participant\"", html);
+			Assert.Contains("href=\"/Registrations/Mine\"", html);
+			Assert.DoesNotContain("href=\"/Events/Manage\"", html);
+			Assert.DoesNotContain("href=\"/Admin\"", html);
+		}
+
+		using (var organizer = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(organizer, "navigation-organizer@example.test");
+			var html = await (await organizer.GetAsync("/Events")).Content.ReadAsStringAsync();
+			Assert.Contains("href=\"/Participant\"", html);
+			Assert.Contains("href=\"/Registrations/Mine\"", html);
+			Assert.Contains("href=\"/Events/Manage\"", html);
+			Assert.DoesNotContain("href=\"/Admin\"", html);
+		}
+
+		using (var administrator = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(administrator, "navigation-administrator@example.test");
+			var html = await (await administrator.GetAsync("/Events")).Content.ReadAsStringAsync();
+			Assert.Contains("href=\"/Participant\"", html);
+			Assert.Contains("href=\"/Registrations/Mine\"", html);
+			Assert.Contains("href=\"/Admin\"", html);
+			Assert.DoesNotContain("href=\"/Events/Manage\"", html);
+		}
+
+		using (var dualRole = CreateBrowserClient(host))
+		{
+			await SignInAsAsync(dualRole, "navigation-dual@example.test");
+			var html = await (await dualRole.GetAsync("/Events")).Content.ReadAsStringAsync();
+			Assert.Contains("href=\"/Events/Manage\"", html);
+			Assert.Contains("href=\"/Admin\"", html);
+		}
+	}
+
+	[Fact]
 	public async Task Anonymous_ParticipantRequest_RedirectsToLogin()
 	{
 		await using var database =
@@ -552,6 +626,7 @@ public class AuthenticationHttpTests
 		var invalidCreateHtml = await invalidCreate.Content.ReadAsStringAsync();
 		Assert.Contains("Retained validation input", invalidCreateHtml);
 		Assert.Contains("End date and time must be after", invalidCreateHtml);
+		Assert.Contains("role=\"alert\"", invalidCreateHtml);
 
 		var createToken = await AntiforgeryTokenAsync(browser, "/Events/Create");
 		var create = await browser.PostAsync(
@@ -585,7 +660,9 @@ public class AuthenticationHttpTests
 		var publishedFeedback = await browser.GetAsync("/Events/Manage");
 		var publishedManageHtml = await publishedFeedback.Content.ReadAsStringAsync();
 		Assert.Contains("Draft via HTTP was published.", publishedManageHtml);
+		Assert.Contains("role=\"status\"", publishedManageHtml);
 		Assert.Contains("Cancel Event", publishedManageHtml);
+		Assert.Contains("button-danger", publishedManageHtml);
 
 		using (var scope = host.Services.CreateScope())
 		{
@@ -613,9 +690,9 @@ public class AuthenticationHttpTests
 			}));
 		Assert.Equal("/Events/Manage", RedirectLocation(cancel).AbsolutePath);
 		var cancelledFeedback = await browser.GetAsync("/Events/Manage");
-		Assert.Contains(
-			"Edited via HTTP was cancelled.",
-			await cancelledFeedback.Content.ReadAsStringAsync());
+		var cancelledManageHtml = await cancelledFeedback.Content.ReadAsStringAsync();
+		Assert.Contains("Edited via HTTP was cancelled.", cancelledManageHtml);
+		Assert.Contains("role=\"status\"", cancelledManageHtml);
 
 		using (var scope = host.Services.CreateScope())
 		{
@@ -643,6 +720,15 @@ public class AuthenticationHttpTests
 		var deleteConfirmationHtml = await deleteConfirmation.Content.ReadAsStringAsync();
 		Assert.Contains("permanently delete this Draft Event", deleteConfirmationHtml);
 		Assert.Contains("Draft to delete", deleteConfirmationHtml);
+		Assert.Contains("Permanently Delete Draft", deleteConfirmationHtml);
+		Assert.Contains("Keep Event", deleteConfirmationHtml);
+		Assert.Contains("button-danger", deleteConfirmationHtml);
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			Assert.True(await context.Events.AnyAsync(item => item.Id == draftId));
+		}
+
 		var deleteToken = await AntiforgeryTokenAsync(browser, $"/Events/Delete/{draftId}");
 		var delete = await browser.PostAsync(
 			$"/Events/DeleteConfirmed/{draftId}",
@@ -657,6 +743,204 @@ public class AuthenticationHttpTests
 			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 			Assert.False(await context.Events.AnyAsync(item => item.Id == draftId));
 		}
+	}
+
+	[Fact]
+	public async Task Organizer_RejectedPublishAndCancellation_ShowVisibleErrors()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var clock = FixedClock();
+		using var host = CreateHost(database, clock);
+		var organizerId = await CreateRoleUserAsync(
+			host,
+			"organizer-feedback@example.test",
+			"Feedback Organizer",
+			RoleNames.Organizer);
+		var draft = await CreateOwnedEventAsync(
+			host,
+			organizerId,
+			EventStatus.Draft,
+			"Feedback Draft");
+		var published = await CreateOwnedEventAsync(
+			host,
+			organizerId,
+			EventStatus.Published,
+			"Feedback Published");
+
+		using var browser = CreateBrowserClient(host);
+		await SignInAsAsync(browser, "organizer-feedback@example.test");
+		var initialManage = await browser.GetAsync("/Events/Manage");
+		var initialManageHtml = await initialManage.Content.ReadAsStringAsync();
+		Assert.Contains("Publish", initialManageHtml);
+		Assert.Contains("Cancel Event", initialManageHtml);
+		var manageToken = await AntiforgeryTokenAsync(browser, "/Events/Manage");
+
+		clock.Advance(TimeSpan.FromDays(2));
+
+		var rejectedPublish = await browser.PostAsync(
+			$"/Events/Publish/{draft.EventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = manageToken
+			}));
+		Assert.Equal("/Events/Manage", RedirectLocation(rejectedPublish).AbsolutePath);
+		var publishErrorPage = await browser.GetAsync("/Events/Manage");
+		var publishErrorHtml = await publishErrorPage.Content.ReadAsStringAsync();
+		Assert.Contains(
+			"A Draft Event can be published only before its start date and time.",
+			publishErrorHtml);
+		Assert.Contains("role=\"alert\"", publishErrorHtml);
+
+		var rejectedCancellation = await browser.PostAsync(
+			$"/Events/Cancel/{published.EventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = manageToken
+			}));
+		Assert.Equal("/Events/Manage", RedirectLocation(rejectedCancellation).AbsolutePath);
+		var cancellationErrorPage = await browser.GetAsync("/Events/Manage");
+		var cancellationErrorHtml = await cancellationErrorPage.Content.ReadAsStringAsync();
+		Assert.Contains(
+			"A Published Event can be cancelled only before it starts.",
+			cancellationErrorHtml);
+		Assert.Contains("role=\"alert\"", cancellationErrorHtml);
+
+		using var scope = host.Services.CreateScope();
+		var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+		Assert.Equal(
+			EventStatus.Draft,
+			(await context.Events.SingleAsync(item => item.Id == draft.EventId)).Status);
+		Assert.Equal(
+			EventStatus.Published,
+			(await context.Events.SingleAsync(item => item.Id == published.EventId)).Status);
+	}
+
+	[Fact]
+	public async Task Participant_RegistrationAndCancellation_ShowSuccessAndErrorFeedback()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var clock = FixedClock();
+		using var host = CreateHost(database, clock);
+		var organizerId = await CreateRoleUserAsync(
+			host,
+			"organizer-registration-feedback@example.test",
+			"Registration Feedback Organizer",
+			RoleNames.Organizer);
+		await CreateParticipantAsync(host);
+		var eventData = await CreateOwnedEventAsync(
+			host,
+			organizerId,
+			EventStatus.Published,
+			"Registration Feedback Event");
+
+		using var browser = CreateBrowserClient(host);
+		await SignInAsync(browser);
+
+		var registerToken = await AntiforgeryTokenAsync(
+			browser,
+			$"/Events/Details/{eventData.EventId}");
+		var registration = await browser.PostAsync(
+			$"/Registrations/Register/{eventData.EventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = registerToken
+			}));
+		Assert.Equal(
+			$"/Events/Details/{eventData.EventId}",
+			RedirectLocation(registration).AbsolutePath);
+		var registrationSuccessPage = await browser.GetAsync(
+			$"/Events/Details/{eventData.EventId}");
+		var registrationSuccessHtml = await registrationSuccessPage.Content.ReadAsStringAsync();
+		Assert.Contains("Registration confirmed.", registrationSuccessHtml);
+		Assert.Contains("role=\"status\"", registrationSuccessHtml);
+
+		var duplicateToken = await AntiforgeryTokenAsync(
+			browser,
+			$"/Events/Details/{eventData.EventId}");
+		var duplicate = await browser.PostAsync(
+			$"/Registrations/Register/{eventData.EventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = duplicateToken
+			}));
+		Assert.Equal(
+			$"/Events/Details/{eventData.EventId}",
+			RedirectLocation(duplicate).AbsolutePath);
+		var duplicateErrorPage = await browser.GetAsync(
+			$"/Events/Details/{eventData.EventId}");
+		var duplicateErrorHtml = await duplicateErrorPage.Content.ReadAsStringAsync();
+		Assert.Contains("You are already registered for this Event.", duplicateErrorHtml);
+		Assert.Contains("role=\"alert\"", duplicateErrorHtml);
+
+		int registrationId;
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			registrationId = (await context.Registrations.SingleAsync(
+				item => item.EventId == eventData.EventId)).Id;
+		}
+
+		var cancellationToken = await AntiforgeryTokenAsync(
+			browser,
+			"/Registrations/Mine");
+		var cancellation = await browser.PostAsync(
+			$"/Registrations/Cancel/{registrationId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = cancellationToken
+			}));
+		Assert.Equal("/Registrations/Mine", RedirectLocation(cancellation).AbsolutePath);
+		var cancellationSuccessPage = await browser.GetAsync("/Registrations/Mine");
+		var cancellationSuccessHtml = await cancellationSuccessPage.Content.ReadAsStringAsync();
+		Assert.Contains(
+			"Your Registration was cancelled and the place is available again.",
+			cancellationSuccessHtml);
+		Assert.Contains("role=\"status\"", cancellationSuccessHtml);
+
+		var secondRegisterToken = await AntiforgeryTokenAsync(
+			browser,
+			$"/Events/Details/{eventData.EventId}");
+		var secondRegistration = await browser.PostAsync(
+			$"/Registrations/Register/{eventData.EventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = secondRegisterToken
+			}));
+		Assert.Equal(
+			$"/Events/Details/{eventData.EventId}",
+			RedirectLocation(secondRegistration).AbsolutePath);
+
+		using (var scope = host.Services.CreateScope())
+		{
+			var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			registrationId = (await context.Registrations.SingleAsync(
+				item => item.EventId == eventData.EventId)).Id;
+		}
+
+		var staleCancellationToken = await AntiforgeryTokenAsync(
+			browser,
+			"/Registrations/Mine");
+		clock.Advance(TimeSpan.FromDays(2));
+		var rejectedCancellation = await browser.PostAsync(
+			$"/Registrations/Cancel/{registrationId}",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["__RequestVerificationToken"] = staleCancellationToken
+			}));
+		Assert.Equal(
+			"/Registrations/Mine",
+			RedirectLocation(rejectedCancellation).AbsolutePath);
+		var cancellationErrorPage = await browser.GetAsync("/Registrations/Mine");
+		var cancellationErrorHtml = await cancellationErrorPage.Content.ReadAsStringAsync();
+		Assert.Contains(
+			"A Registration can be cancelled only before the Event begins.",
+			cancellationErrorHtml);
+		Assert.Contains("role=\"alert\"", cancellationErrorHtml);
+
+		using var finalScope = host.Services.CreateScope();
+		var finalContext = finalScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+		Assert.True(await finalContext.Registrations.AnyAsync(
+			item => item.Id == registrationId));
 	}
 
 	[Fact]
