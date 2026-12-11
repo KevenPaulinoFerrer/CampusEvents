@@ -14,4 +14,11 @@ public sealed class TestOnlyOrganizerController : ControllerBase
 	{
 		return Ok("Organizer-only test endpoint");
 	}
+
+	[HttpGet("fault")]
+	public IActionResult Fault()
+	{
+		throw new InvalidOperationException(
+			"TEST-ONLY-SECRET database connection and stack details");
+	}
 }

@@ -346,6 +346,45 @@ public class AuthenticationHttpTests
 	}
 
 	[Fact]
+	public async Task Identity_StoresPasswordHashAndAuthenticatesCorrectPassword()
+	{
+		await using var database =
+			await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		await CreateParticipantAsync(host);
+
+		using (var scope = host.Services.CreateScope())
+		{
+			var users =
+				scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+			var user = await users.FindByEmailAsync(ParticipantEmail);
+
+			Assert.NotNull(user);
+			Assert.False(string.IsNullOrWhiteSpace(user.PasswordHash));
+			Assert.NotEqual(ParticipantPassword, user.PasswordHash);
+			Assert.True(await users.CheckPasswordAsync(user, ParticipantPassword));
+			Assert.False(await users.CheckPasswordAsync(
+				user,
+				"IncorrectPassword1!"));
+		}
+
+		using var browser = CreateBrowserClient(host);
+		var token = await AntiforgeryTokenAsync(browser, "/Account/Login");
+		var login = await browser.PostAsync(
+			"/Account/Login",
+			new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["Email"] = ParticipantEmail,
+				["Password"] = ParticipantPassword,
+				["__RequestVerificationToken"] = token
+			}));
+
+		Assert.Equal("/Events", RedirectLocation(login).AbsolutePath);
+		var participantPage = await browser.GetAsync("/Participant");
+		Assert.Equal(HttpStatusCode.OK, participantPage.StatusCode);
+	}
+
+	[Fact]
 	public async Task UnknownEmailAndWrongPassword_ShowSameGenericError()
 	{
 		await using var database =
@@ -384,6 +423,35 @@ public class AuthenticationHttpTests
 			await wrong.Content.ReadAsStringAsync();
 		Assert.Contains("Invalid login attempt.", unknownHtml);
 		Assert.Contains("Invalid login attempt.", wrongHtml);
+	}
+
+	[Fact]
+	public async Task UnhandledException_UsesGenericErrorPageWithoutLeakingDetails()
+	{
+		await using var database =
+			await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		await CreateRoleUserAsync(
+			host,
+			"error-test-organizer@example.test",
+			"Error Test Organizer",
+			RoleNames.Organizer);
+		using var browser = CreateBrowserClient(host);
+		await SignInAsAsync(browser, "error-test-organizer@example.test");
+
+		var response = await browser.GetAsync(
+			"/__test-only/organizer/fault");
+
+		Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+		var html = await response.Content.ReadAsStringAsync();
+		Assert.Contains("Something went wrong", html);
+		Assert.Contains(
+			"We could not complete your request. Please try again later.",
+			html);
+		Assert.Contains("Return to Events", html);
+		Assert.DoesNotContain("TEST-ONLY-SECRET", html);
+		Assert.DoesNotContain("InvalidOperationException", html);
+		Assert.DoesNotContain("stack details", html);
 	}
 
 	[Fact]
@@ -515,9 +583,9 @@ public class AuthenticationHttpTests
 			}));
 		Assert.Equal("/Events/Manage", RedirectLocation(publish).AbsolutePath);
 		var publishedFeedback = await browser.GetAsync("/Events/Manage");
-		Assert.Contains(
-			"Draft via HTTP was published.",
-			await publishedFeedback.Content.ReadAsStringAsync());
+		var publishedManageHtml = await publishedFeedback.Content.ReadAsStringAsync();
+		Assert.Contains("Draft via HTTP was published.", publishedManageHtml);
+		Assert.Contains("Cancel Event", publishedManageHtml);
 
 		using (var scope = host.Services.CreateScope())
 		{

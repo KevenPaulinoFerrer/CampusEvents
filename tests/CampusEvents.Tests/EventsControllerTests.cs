@@ -1,3 +1,4 @@
+using System.Data.Common;
 using CampusEvents.Controllers;
 using CampusEvents.Data;
 using CampusEvents.Models;
@@ -5,6 +6,7 @@ using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -14,6 +16,21 @@ namespace CampusEvents.Tests;
 
 public class EventsControllerTests
 {
+	private sealed class SqlCommandCaptureInterceptor : DbCommandInterceptor
+	{
+		public List<string> Commands { get; } = [];
+
+		public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+			DbCommand command,
+			CommandEventData eventData,
+			InterceptionResult<DbDataReader> result,
+			CancellationToken cancellationToken = default)
+		{
+			Commands.Add(command.CommandText);
+			return ValueTask.FromResult(result);
+		}
+	}
+
 	private static FakeTimeProvider FixedClock()
 	{
 		var clock = new FakeTimeProvider(
@@ -87,6 +104,79 @@ public class EventsControllerTests
 		public bool IsLocalUrl(string? url) => url?.StartsWith('/') == true;
 		public string? Link(string? routeName, object? values) => null;
 		public string? RouteUrl(UrlRouteContext context) => null;
+	}
+
+	[Fact]
+	public async Task Index_ComposesSearchCategoryAndPageInSqlBeforeMaterializing()
+	{
+		var clock = FixedClock();
+		var now = clock.GetLocalNow().DateTime;
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+
+		int selectedCategoryId;
+		await using (var arrange = database.CreateContext())
+		{
+			var selectedCategory = new Category { Name = "Selected Category" };
+			var otherCategory = new Category { Name = "Other Category" };
+			var organizer = new ApplicationUser
+			{
+				Id = "query-organizer",
+				DisplayName = "Query Organizer"
+			};
+			arrange.Categories.AddRange(selectedCategory, otherCategory);
+			arrange.Users.Add(organizer);
+			await arrange.SaveChangesAsync();
+			selectedCategoryId = selectedCategory.Id;
+
+			for (var number = 1; number <= 55; number++)
+			{
+				var categoryId = number <= 30
+					? selectedCategory.Id
+					: otherCategory.Id;
+				arrange.Events.Add(MakeEvent(
+					$"Workshop match {number:00}",
+					EventStatus.Published,
+					now.AddDays(number),
+					categoryId,
+					organizer.Id));
+			}
+
+			await arrange.SaveChangesAsync();
+		}
+
+		var interceptor = new SqlCommandCaptureInterceptor();
+		var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+			.UseSqlServer(database.ConnectionString)
+			.AddInterceptors(interceptor)
+			.Options;
+		await using var verify = new ApplicationDbContext(options);
+		var controller = CreateController(verify, clock);
+		controller.Request.QueryString =
+			new QueryString("?pageSize=10");
+
+		var result = Assert.IsType<ViewResult>(
+			await controller.Index("match", selectedCategoryId, 2, 10));
+		var model = Assert.IsType<EventSearchViewModel>(result.Model);
+		var eventQueries = interceptor.Commands
+			.Where(command => command.Contains("[Events]", StringComparison.Ordinal))
+			.ToArray();
+
+		Assert.Equal(30, model.TotalCount);
+		Assert.Equal(10, model.Events.Count);
+		Assert.Equal(2, model.CurrentPage);
+		Assert.Contains(eventQueries, command =>
+			command.Contains("COUNT(", StringComparison.OrdinalIgnoreCase) &&
+			command.Contains("LIKE", StringComparison.OrdinalIgnoreCase) &&
+			command.Contains("[CategoryId]", StringComparison.Ordinal) &&
+			command.Contains("[Status]", StringComparison.Ordinal) &&
+			command.Contains("[StartDateTime]", StringComparison.Ordinal));
+		Assert.Contains(eventQueries, command =>
+			command.Contains("OFFSET", StringComparison.OrdinalIgnoreCase) &&
+			command.Contains("FETCH NEXT", StringComparison.OrdinalIgnoreCase) &&
+			command.Contains("LIKE", StringComparison.OrdinalIgnoreCase) &&
+			command.Contains("[CategoryId]", StringComparison.Ordinal) &&
+			command.Contains("[Status]", StringComparison.Ordinal) &&
+			command.Contains("[StartDateTime]", StringComparison.Ordinal));
 	}
 
 	[Fact]

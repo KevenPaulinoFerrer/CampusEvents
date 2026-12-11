@@ -1641,12 +1641,12 @@ For `NFR-COM-001`, record **at least two major desktop browsers** and the actual
 
 | Measurement context | Actual value |
 | --- | --- |
-| Approved environment and date | Pending |
-| Event/current Registration counts | Pending |
-| Browser or timing instrument | Pending |
-| Browse URL and repeated request durations | NOT EXECUTED |
-| Details URL and repeated request durations | NOT EXECUTED |
-| Interpretation, caveats, and evidence location | Pending |
+| Approved environment and date | Windows LocalDB disposable Development database, 2026-12-10 |
+| Event/current Registration counts | 500 published upcoming Events; 2,000 current Registrations |
+| Browser or timing instrument | Windows curl 8.9.1 against .NET 10.0.404 app |
+| Browse URL and repeated request durations | `http://127.0.0.1:5156/Events?pageSize=50`: 200 for all 10 requests: 0.009341, 0.008585, 0.007283, 0.007107, 0.007356, 0.007333, 0.007670, 0.007044, 0.007001, 0.007232 seconds (average 0.008) |
+| Details URL and repeated request durations | `http://127.0.0.1:5156/Events/Details/6`: 200 for all 10 requests: 0.004996, 0.004423, 0.004358, 0.004702, 0.004437, 0.005010, 0.004543, 0.004667, 0.004538, 0.004986 seconds (average 0.005) |
+| Interpretation, caveats, and evidence location | Both routes completed far below approximately two seconds under isolated single-user Development conditions. Recorded in `docs/Project1-Traceability.md`; this is not production performance evidence. |
 
 Record the query-composition review under `NFR-PER-002` and the measured durations, dataset, and environment under `NFR-PER-001`.
 

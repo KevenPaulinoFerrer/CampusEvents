@@ -56,10 +56,14 @@ jobs:
         shell: bash
         env:
           APP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
+          RESOURCE_GROUP: cems_kevenpaulino
         run: |
           set -euo pipefail
           test -n "$APP_NAME"
-          url="https://${APP_NAME}.azurewebsites.net"
+          test -n "$RESOURCE_GROUP"
+          host="$(az webapp show --name "$APP_NAME" --resource-group "$RESOURCE_GROUP" --query defaultHostName --output tsv)"
+          test -n "$host"
+          url="https://${host}"
           status="$(curl -sS -L --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{http_code}' "${url}/Events")"
           test "$status" = "200"
           echo "Catalog: ${url}/Events"
