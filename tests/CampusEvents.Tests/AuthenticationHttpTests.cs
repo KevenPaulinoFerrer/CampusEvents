@@ -252,15 +252,32 @@ public class AuthenticationHttpTests
 		Assert.Equal(returnUrl, RedirectLocation(response).AbsolutePath);
 	}
 
-	private static async Task AssertAccessDeniedAsync(HttpClient browser, string path)
+	private static async Task AssertAccessDeniedAsync(
+		HttpClient browser,
+		string path)
 	{
 		var denied = await browser.GetAsync(path);
+
 		Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
+
 		var location = RedirectLocation(denied);
+
 		Assert.Equal("/Account/AccessDenied", location.AbsolutePath);
 
 		var page = await browser.GetAsync(location);
-		Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
+
+		var responseBody = await page.Content.ReadAsStringAsync();
+
+		Assert.True(
+			page.StatusCode == HttpStatusCode.Forbidden,
+			$"Expected HTTP 403 but received {(int)page.StatusCode} " +
+			$"{page.StatusCode}.\n" +
+			$"URL: {location}\n" +
+			$"Response body:\n{responseBody}");
+
+		Assert.Contains(
+			"You do not have permission to access this page.",
+			responseBody);
 	}
 
 	private static FormUrlEncodedContent EventForm(
