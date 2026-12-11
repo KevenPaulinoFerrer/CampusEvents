@@ -35,6 +35,12 @@ public sealed class IsolatedSqlServerDatabase : IAsyncDisposable
 	{
 		var raw = Environment.GetEnvironmentVariable("CEMS_TEST_SQLSERVER") ?? DefaultMasterConnection;
 		var master = new SqlConnectionStringBuilder(raw);
+		// Never allow a disposable test fixture to target a cloud SQL server.
+		// Use a dedicated local/CI SQL Server instance with CREATE/DROP DATABASE rights.
+		if (master.DataSource.Contains(".database.windows.net", StringComparison.OrdinalIgnoreCase))
+		{
+			throw new InvalidOperationException("CEMS tests must not create or drop Azure SQL databases.");
+		}
 		if (!string.Equals(master.InitialCatalog, "master", StringComparison.OrdinalIgnoreCase) ||
 			!string.IsNullOrEmpty(master.AttachDBFilename))
 		{

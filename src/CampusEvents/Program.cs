@@ -9,7 +9,7 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();	
+builder.Services.AddControllersWithViews();
 
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -78,7 +78,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-	options.LoginPath = "/Account/Login";
+	options.LoginPath = "/Identity/Account/Login";
+	options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
 builder.Services.AddScoped<RegistrationService>();

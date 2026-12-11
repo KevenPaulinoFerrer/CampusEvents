@@ -1,4 +1,5 @@
 # **Project: Campus Events**
+
 ## **Lesson 8 — Organizer Oversight and Administrator Workflows**
 
 Revision: 2026.11.09.1
@@ -10,60 +11,60 @@ Revision: 2026.11.09.1
 - [SRS Requirements and Use Cases](#srs-requirements-and-use-cases)
 - [Feature Preview](#feature-preview)
 - [Design and Coding](#design-and-coding)
-	- [Inspect the inherited solution](#inspect-the-inherited-solution)
-	- [Add the Organizer Registration projection](#add-the-organizer-registration-projection)
-	- [Query registrations through the authorized Event](#query-registrations-through-the-authorized-event)
-	- [Render the read-only participant list and management link](#render-the-read-only-participant-list-and-management-link)
-	- [Create Administrator Event oversight and cancellation](#create-administrator-event-oversight-and-cancellation)
-	- [Manage Organizer membership for existing users](#manage-organizer-membership-for-existing-users)
-	- [Define Category input contracts and persistence integrity](#define-category-input-contracts-and-persistence-integrity)
-	- [Create, inspect, and apply the Category migration](#create-inspect-and-apply-the-category-migration)
-	- [Implement guarded Category commands](#implement-guarded-category-commands)
-		- [List and create Categories](#list-and-create-categories)
-		- [Edit Categories and exclude the current record](#edit-categories-and-exclude-the-current-record)
-		- [Confirm and guard Category deletion](#confirm-and-guard-category-deletion)
-	- [Integrate navigation and project-owned styling](#integrate-navigation-and-project-owned-styling)
+  - [Inspect the inherited solution](#inspect-the-inherited-solution)
+  - [Add the Organizer Registration projection](#add-the-organizer-registration-projection)
+  - [Query registrations through the authorized Event](#query-registrations-through-the-authorized-event)
+  - [Render the read-only participant list and management link](#render-the-read-only-participant-list-and-management-link)
+  - [Create Administrator Event oversight and cancellation](#create-administrator-event-oversight-and-cancellation)
+  - [Manage Organizer membership for existing users](#manage-organizer-membership-for-existing-users)
+  - [Define Category input contracts and persistence integrity](#define-category-input-contracts-and-persistence-integrity)
+  - [Create, inspect, and apply the Category migration](#create-inspect-and-apply-the-category-migration)
+  - [Implement guarded Category commands](#implement-guarded-category-commands)
+    - [List and create Categories](#list-and-create-categories)
+    - [Edit Categories and exclude the current record](#edit-categories-and-exclude-the-current-record)
+    - [Confirm and guard Category deletion](#confirm-and-guard-category-deletion)
+  - [Integrate navigation and project-owned styling](#integrate-navigation-and-project-owned-styling)
 - [Verification and Validation](#verification-and-validation)
-	- [Automated](#automated)
-		- [Prepare the inherited HTTP test host and ownership checks](#prepare-the-inherited-http-test-host-and-ownership-checks)
-		- [Verify Administrator routes and cancellation](#verify-administrator-routes-and-cancellation)
-		- [Verify Organizer membership and Category integrity](#verify-organizer-membership-and-category-integrity)
-		- [Execute and interpret the regression suite](#execute-and-interpret-the-regression-suite)
-	- [Manual](#manual)
-	- [SRS Traceability Matrix Update with Evidence](#srs-traceability-matrix-update-with-evidence)
+  - [Automated](#automated)
+    - [Prepare the inherited HTTP test host and ownership checks](#prepare-the-inherited-http-test-host-and-ownership-checks)
+    - [Verify Administrator routes and cancellation](#verify-administrator-routes-and-cancellation)
+    - [Verify Organizer membership and Category integrity](#verify-organizer-membership-and-category-integrity)
+    - [Execute and interpret the regression suite](#execute-and-interpret-the-regression-suite)
+  - [Manual](#manual)
+  - [SRS Traceability Matrix Update with Evidence](#srs-traceability-matrix-update-with-evidence)
 - [Discussion](#discussion)
-	- [Role authorization, ownership, and effective authority](#role-authorization-ownership-and-effective-authority)
-		- [Independent roles, combined privileges, and the dual-role exception](#independent-roles-combined-privileges-and-the-dual-role-exception)
-	- [Query scope, information exposure, and derived registration state](#query-scope-information-exposure-and-derived-registration-state)
-	- [Administrative commands and domain invariants](#administrative-commands-and-domain-invariants)
-	- [Least privilege, role assignment, and session state](#least-privilege-role-assignment-and-session-state)
-	- [Layered validation and database uniqueness](#layered-validation-and-database-uniqueness)
-	- [Referential integrity and controlled deletion](#referential-integrity-and-controlled-deletion)
-	- [Verification scope and strength of evidence](#verification-scope-and-strength-of-evidence)
+  - [Role authorization, ownership, and effective authority](#role-authorization-ownership-and-effective-authority)
+    - [Independent roles, combined privileges, and the dual-role exception](#independent-roles-combined-privileges-and-the-dual-role-exception)
+  - [Query scope, information exposure, and derived registration state](#query-scope-information-exposure-and-derived-registration-state)
+  - [Administrative commands and domain invariants](#administrative-commands-and-domain-invariants)
+  - [Least privilege, role assignment, and session state](#least-privilege-role-assignment-and-session-state)
+  - [Layered validation and database uniqueness](#layered-validation-and-database-uniqueness)
+  - [Referential integrity and controlled deletion](#referential-integrity-and-controlled-deletion)
+  - [Verification scope and strength of evidence](#verification-scope-and-strength-of-evidence)
 - [Exercises](#exercises)
-	- [Exercise: add current Registration counts to Administrator Event oversight](#exercise-add-current-registration-counts-to-administrator-event-oversight)
-	- [Exercise: test the dual-role exception and ordinary ownership denial](#exercise-test-the-dual-role-exception-and-ordinary-ownership-denial)
-	- [Exercise: test Category input boundaries and normalization](#exercise-test-category-input-boundaries-and-normalization)
-	- [Exercise: prove deletion does not damage referenced Events](#exercise-prove-deletion-does-not-damage-referenced-events)
-	- [Exercise: compare evidence boundaries](#exercise-compare-evidence-boundaries)
+  - [Exercise: add current Registration counts to Administrator Event oversight](#exercise-add-current-registration-counts-to-administrator-event-oversight)
+  - [Exercise: test the dual-role exception and ordinary ownership denial](#exercise-test-the-dual-role-exception-and-ordinary-ownership-denial)
+  - [Exercise: test Category input boundaries and normalization](#exercise-test-category-input-boundaries-and-normalization)
+  - [Exercise: prove deletion does not damage referenced Events](#exercise-prove-deletion-does-not-damage-referenced-events)
+  - [Exercise: compare evidence boundaries](#exercise-compare-evidence-boundaries)
 - [Troubleshooting Common Problems](#troubleshooting-common-problems)
 - [Checking Your Understanding](#checking-your-understanding)
 - [Summary](#summary)
 - [Checkpoint](#checkpoint)
 - [Next Lesson Preview](#next-lesson-preview)
 - [Appendix](#appendix)
-	- [Authorization architectures and privilege lifecycle](#authorization-architectures-and-privilege-lifecycle)
-		- [Roles, claims, policies, and resources](#roles-claims-policies-and-resources)
-		- [Permission changes and existing sessions](#permission-changes-and-existing-sessions)
-		- [Ownership after privilege removal](#ownership-after-privilege-removal)
-	- [String equality, collations, and portable uniqueness strategies](#string-equality-collations-and-portable-uniqueness-strategies)
-		- [Equality is a database contract](#equality-is-a-database-contract)
-		- [Comparing uniqueness designs](#comparing-uniqueness-designs)
-		- [Concurrent requests and the final guarantee](#concurrent-requests-and-the-final-guarantee)
-	- [Administrative architecture, scaling, and accountability](#administrative-architecture-scaling-and-accountability)
-		- [Organizing administrative modules](#organizing-administrative-modules)
-		- [Actor attribution and audits](#actor-attribution-and-audits)
-		- [Operational consistency across workflows](#operational-consistency-across-workflows)
+  - [Authorization architectures and privilege lifecycle](#authorization-architectures-and-privilege-lifecycle)
+    - [Roles, claims, policies, and resources](#roles-claims-policies-and-resources)
+    - [Permission changes and existing sessions](#permission-changes-and-existing-sessions)
+    - [Ownership after privilege removal](#ownership-after-privilege-removal)
+  - [String equality, collations, and portable uniqueness strategies](#string-equality-collations-and-portable-uniqueness-strategies)
+    - [Equality is a database contract](#equality-is-a-database-contract)
+    - [Comparing uniqueness designs](#comparing-uniqueness-designs)
+    - [Concurrent requests and the final guarantee](#concurrent-requests-and-the-final-guarantee)
+  - [Administrative architecture, scaling, and accountability](#administrative-architecture-scaling-and-accountability)
+    - [Organizing administrative modules](#organizing-administrative-modules)
+    - [Actor attribution and audits](#actor-attribution-and-audits)
+    - [Operational consistency across workflows](#operational-consistency-across-workflows)
 
 # Review of Last Lesson
 
@@ -86,14 +87,14 @@ By the end of this lesson, you should be able to:
 
 # SRS Requirements and Use Cases
 
-| SRS reference | Required behavior / constraint | Lesson contribution |
-| --- | --- | --- |
-| `UC‑006`, `FR‑REG‑009‑010` | Organizer sees current participants, registration count, and remaining capacity for an owned Event; dual Organizer/Administrator access has the stated Administrator exception. | Add read‑only Registration oversight, owner‑scoped lookup with the explicit dual‑role exception, and relational projections. |
-| `UC‑007`, `FR‑ADM‑001‑002` | Administrative functions are restricted to authenticated Administrators; Administrator can grant/remove Organizer access for an existing account. | Add protected Administrator controllers and narrow existing‑user role commands. |
-| `UC‑008`, `FR‑ADM‑003‑004`, `FR‑EVT‑010` | Administrator sees all organizers and statuses through bounded 10/25/50 pages and can cancel any eligible Published/not-started Event without deleting it. | Add paginated all-Event oversight (stable start/ID ordering, counted range, 400 invalid size, retained page state) and guarded cross-owner cancellation that preserves Event and owner. |
-| `FR‑ADM‑005‑007`, `BR‑CAT‑001‑002` | Administrator can create/rename valid unique Categories and delete only Categories unused by any Event; name uniqueness ignores case. | Add Category forms and guarded mutations, explicit column collation/unique index, and Restrict‑FK‑backed deletion. |
-| `BR‑AUT‑001‑004`, `FR‑ACC‑006` | Protected operations require appropriate authenticated privileges; Organizer ownership is enforced except for authorized Administrator scope. | Apply server‑side role and resource checks to each request, retain inherited protection, and exercise role/ownership boundaries through authenticated HTTP requests. |
-| `AC‑005‑007`, `AC‑009‑010`, SRS §10.1 | Valid persisted state, access control, controlled errors, and evidence from tests of critical rules. | Inspect persistence after refused operations and extend inherited relational and HTTP verification. |
+| SRS reference                            | Required behavior / constraint                                                                                                                                                  | Lesson contribution                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UC‑006`, `FR‑REG‑009‑010`               | Organizer sees current participants, registration count, and remaining capacity for an owned Event; dual Organizer/Administrator access has the stated Administrator exception. | Add read‑only Registration oversight, owner‑scoped lookup with the explicit dual‑role exception, and relational projections.                                                            |
+| `UC‑007`, `FR‑ADM‑001‑002`               | Administrative functions are restricted to authenticated Administrators; Administrator can grant/remove Organizer access for an existing account.                               | Add protected Administrator controllers and narrow existing‑user role commands.                                                                                                         |
+| `UC‑008`, `FR‑ADM‑003‑004`, `FR‑EVT‑010` | Administrator sees all organizers and statuses through bounded 10/25/50 pages and can cancel any eligible Published/not-started Event without deleting it.                      | Add paginated all-Event oversight (stable start/ID ordering, counted range, 400 invalid size, retained page state) and guarded cross-owner cancellation that preserves Event and owner. |
+| `FR‑ADM‑005‑007`, `BR‑CAT‑001‑002`       | Administrator can create/rename valid unique Categories and delete only Categories unused by any Event; name uniqueness ignores case.                                           | Add Category forms and guarded mutations, explicit column collation/unique index, and Restrict‑FK‑backed deletion.                                                                      |
+| `BR‑AUT‑001‑004`, `FR‑ACC‑006`           | Protected operations require appropriate authenticated privileges; Organizer ownership is enforced except for authorized Administrator scope.                                   | Apply server‑side role and resource checks to each request, retain inherited protection, and exercise role/ownership boundaries through authenticated HTTP requests.                    |
+| `AC‑005‑007`, `AC‑009‑010`, SRS §10.1    | Valid persisted state, access control, controlled errors, and evidence from tests of critical rules.                                                                            | Inspect persistence after refused operations and extend inherited relational and HTTP verification.                                                                                     |
 
 **Lesson-level acceptance contract:** An Organizer can read current Registration information for an owned Event, and an Organizer who also has Administrator access can use the SRS's cross-owner exception. An Administrator can page through all Events (10/25/50), cancel only eligible Published Events without changing ownership, modify only Organizer membership of existing accounts, and create/rename/delete Categories within their database rules. Unauthorized requests and invalid operations leave protected state unchanged. The protected behavior includes authorized success, controlled refusal, and unchanged persisted records after invalid requests.
 
@@ -117,7 +118,7 @@ In a separate **Administration** area, an Administrator pages through Draft, Pub
 
 ## Inspect the inherited solution
 
-Inspect your existing ***Campus Events*** solution before making changes.
+Inspect your existing **_Campus Events_** solution before making changes.
 
 Make sure that you staged and commited the previous lesson:
 
@@ -351,7 +352,6 @@ public class AdminEventsViewModel
 	public IReadOnlyList<int> PageSizeOptions { get; set; } = new[] { 10, 25, 50 };
 }
 ```
-
 
 The dashboard and Event list have application-wide scope, unlike public discovery or Organizer management. Use a conventional controller with class-level Administrator authorization. Its cancellation command checks persisted state and the injected clock immediately before saving; it neither assigns a different owner nor deletes the Event.
 
@@ -633,7 +633,6 @@ The list covers Draft, Published, and Cancelled Events across organizers **over 
 > **Application state:** Administrator session with Draft, Published, and Cancelled Events in the Development database.
 >
 > ![Expected Administrator Event oversight with cross-owner Event records and eligible cancellation](images/lesson-08/admin-event-oversight.png)
-
 
 **Expected observable checkpoint:** An Administrator can inspect all statuses across owners through 10/25/50 bounded pages; invalid explicit page sizes return 400, malformed page numbers normalize to the first, and above-range numbers to the last available page. A future Published Event can be cancelled and remains stored as Cancelled with its original `OrganizerId`. An ordinary signed-in user receives Access Denied for `/Admin` and `/Admin/Events`; anonymous requests redirect to Login. A missing Event returns 404; Draft, Cancelled, and already-started Events produce controlled refusal without changing state.
 
@@ -1385,18 +1384,19 @@ Reuse the existing `.button-primary`, `.button-secondary`, `.button-danger`, `.e
 
 ```css
 .management-list {
-	display: grid;
-	gap: 1rem;
+  display: grid;
+  gap: 1rem;
 }
 
 .management-card {
-	padding: 1rem;
-	border: 1px solid currentColor;
-	border-radius: 0.35rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
 }
 
-.management-card h2, .management-card h3 {
-	margin-top: 0;
+.management-card h2,
+.management-card h3 {
+  margin-top: 0;
 }
 ```
 
@@ -1426,22 +1426,22 @@ Use the established disposable migrated SQL Server fixture for automated tests a
 
 **Test-case inventory — new cases and retained regression boundaries:**
 
-| Test / case | Behavior or boundary | Expected assertion / evidence |
-| --- | --- | --- |
-| New: `OrganizerOversight_OwnerForeignAndDualRoleScopesAreEnforced` (one method) | Own Event, foreign ID, Participant role denial, dual-role exception | HTTP 200/404/Access Denied/200; no foreign participant data in rejected response |
-| New: `AdminRoutes_RequireAdministrator` (four cases) | `/Admin`, `/Admin/Events`, `/AdminUsers`, `/AdminCategories` | Authenticated Participant receives Access Denied on each route |
-| New: `AdminCancel_FuturePublishedOtherOwnersEvent_RetainsOrganizerId` (one method) | Cross-owner eligible Published cancellation | Redirect; Cancelled persisted; original `OrganizerId` retained |
-| New: `AdminCancel_MissingAntiforgeryTokenIsRejected` (one method) | Administrator POST without request-verification token | HTTP 400; Event state and owner unchanged |
-| New: `AdminCancel_RejectsInvalidStateAndTime` (four cases) | Draft, Cancelled, exact start, past-start Published | Redirect with error; Event status and owner unchanged |
-| New: `OrganizerRole_GrantAndRemoveChangeMembershipOnly` (one method) | Existing user role grant/removal and new sessions | Identity membership and protected route reflect new role; Event ownership unchanged |
-| New: `Categories_CaseVariantNamesConflict` (one method) | Create duplicate by case, Edit conflict, own-name Edit | Invalid attempts return form; existing names preserved; unchanged edit redirects |
-| New: `CategoryDatabase_UniqueIndexRejectsCaseVariants` (one method) | Direct relational duplicate insert | SQL Server unique-index exception on case-variant name |
-| New: `CategoryDelete_ReferencedRefusedAndUnusedSucceeds` (one method) | In-use and unused Category via protected POST | In-use feedback displayed; referenced Category/Event persist; unused Category deleted |
-| Retained: public/Identity/Organizer/Registration HTTP tests | Search, 10/25/50 paging, Details, lifecycle, registration and capacity | Accepted HTTP and persisted-state invariants |
-| New: `RegistrationLinks_ReflectIndependentRolesAndOwnerScope` | Rendered Organizer Manage links across statuses; Administrator-only suppression; dual-role link plus direct request | Link and destination agree for each principal; no foreign data on refusal |
-| New: `AdminEvents_EmptyAndFirstPageBoundaries_AreExplicit` (0/1/10/11) | Empty, one, exact-full, and one-over-full pages | No phantom controls on empty/exact-full pages; Next only for 11 |
-| New: `AdminEvents_PaginatesAcrossAllOwnersAndStatuses_WithStablePageState` | 57 all-status/mixed-owner Events, 10/25/50, invalid page size, normalized last page, selected-page cancellation | Bounded HTML cards, expected ranges, 400 errors, preserved `page` and `pageSize` |
-| Retained: SQL Server last-seat relational tests | Registration concurrency and Event capacity | Accepted relational assertions and separately controlled lock observation |
+| Test / case                                                                        | Behavior or boundary                                                                                                | Expected assertion / evidence                                                         |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| New: `OrganizerOversight_OwnerForeignAndDualRoleScopesAreEnforced` (one method)    | Own Event, foreign ID, Participant role denial, dual-role exception                                                 | HTTP 200/404/Access Denied/200; no foreign participant data in rejected response      |
+| New: `AdminRoutes_RequireAdministrator` (four cases)                               | `/Admin`, `/Admin/Events`, `/AdminUsers`, `/AdminCategories`                                                        | Authenticated Participant receives Access Denied on each route                        |
+| New: `AdminCancel_FuturePublishedOtherOwnersEvent_RetainsOrganizerId` (one method) | Cross-owner eligible Published cancellation                                                                         | Redirect; Cancelled persisted; original `OrganizerId` retained                        |
+| New: `AdminCancel_MissingAntiforgeryTokenIsRejected` (one method)                  | Administrator POST without request-verification token                                                               | HTTP 400; Event state and owner unchanged                                             |
+| New: `AdminCancel_RejectsInvalidStateAndTime` (four cases)                         | Draft, Cancelled, exact start, past-start Published                                                                 | Redirect with error; Event status and owner unchanged                                 |
+| New: `OrganizerRole_GrantAndRemoveChangeMembershipOnly` (one method)               | Existing user role grant/removal and new sessions                                                                   | Identity membership and protected route reflect new role; Event ownership unchanged   |
+| New: `Categories_CaseVariantNamesConflict` (one method)                            | Create duplicate by case, Edit conflict, own-name Edit                                                              | Invalid attempts return form; existing names preserved; unchanged edit redirects      |
+| New: `CategoryDatabase_UniqueIndexRejectsCaseVariants` (one method)                | Direct relational duplicate insert                                                                                  | SQL Server unique-index exception on case-variant name                                |
+| New: `CategoryDelete_ReferencedRefusedAndUnusedSucceeds` (one method)              | In-use and unused Category via protected POST                                                                       | In-use feedback displayed; referenced Category/Event persist; unused Category deleted |
+| Retained: public/Identity/Organizer/Registration HTTP tests                        | Search, 10/25/50 paging, Details, lifecycle, registration and capacity                                              | Accepted HTTP and persisted-state invariants                                          |
+| New: `RegistrationLinks_ReflectIndependentRolesAndOwnerScope`                      | Rendered Organizer Manage links across statuses; Administrator-only suppression; dual-role link plus direct request | Link and destination agree for each principal; no foreign data on refusal             |
+| New: `AdminEvents_EmptyAndFirstPageBoundaries_AreExplicit` (0/1/10/11)             | Empty, one, exact-full, and one-over-full pages                                                                     | No phantom controls on empty/exact-full pages; Next only for 11                       |
+| New: `AdminEvents_PaginatesAcrossAllOwnersAndStatuses_WithStablePageState`         | 57 all-status/mixed-owner Events, 10/25/50, invalid page size, normalized last page, selected-page cancellation     | Bounded HTML cards, expected ranges, 400 errors, preserved `page` and `pageSize`      |
+| Retained: SQL Server last-seat relational tests                                    | Registration concurrency and Event capacity                                                                         | Accepted relational assertions and separately controlled lock observation             |
 
 **New Lesson 8 integration regression checkpoint (add to the existing HTTP suite):** Run the two new tests in `tests/CampusEvents.Tests/OrganizerEventHttpTests.cs` supplied with the updated Lesson 8 codebase. The first signs in an Organizer, Administrator-only account, and dual-role account in separate cookie clients; it checks rendered owned links for Draft/Published/Cancelled Events, the absence of Administrator-only links, and direct-route permissions. The boundary theory checks 0, 1, 10, and 11 Events. The larger paging test constructs 57 mixed-owner/status Events with identical starts, checks deterministic ID ordering via page content, validates the selected page size and 400 handling, and verifies page state after a cancellation POST. Use the test project's established `AccountsAsync`, `GrantAdministratorAsync`, `SignInAsync`, `FormTokenAsync`, and `IsolatedSqlServerDatabase` helpers; do not substitute a mocked controller call for these rendered-HTML tests.
 
@@ -1827,20 +1827,20 @@ Record the runner's discovered and executed cases, skips, failures, execution en
 
 Use distinct existing accounts for Organizer A, Organizer B, Administrator, ordinary Participant, and a dual-role Organizer/Administrator. Prepare at least one future Published Event with current Registrations, one Draft, one Cancelled, one already-started Published Event, an unused Category, and an Event-referenced Category. A controlled signed-in browser session and a fresh database query are complementary evidence sources.
 
-| Scenario | Prerequisites, inputs, and steps | Expected result and evidence |
-| --- | --- | --- |
-| Owned registration view | Organizer A opens Registrations for an owned Event with two rows and Capacity 4. | Names/emails visible to A; current count 2, remaining 2; no write occurs. Observe the page values and persisted row count. |
-| Forged ownership | Organizer A requests B's Event ID directly. | Established not-found response; no participant names/emails. URL/response and row check. |
-| SRS dual-role exception | Account with Organizer+Administrator accesses another owner's Registration URL. | Allowed view for foreign Event; ordinary Organizer remains denied. |
-| Role-protected routes | Anonymous/Participant/Organizer directly visit `/Admin`, `/Admin/Events`, `/AdminUsers`, `/AdminCategories`. | Login for anonymous; Access Denied for authenticated non-admin; no admin data. |
-| Cross-owner cancellation | Administrator POSTs with token for future Published Event owned by B. | Status Cancelled; `OrganizerId` unchanged; original Event remains. Before/after row. |
-| Ineligible cancellation | Administrator submits Draft, Cancelled, exact-start, and past Published IDs. | Controlled refusal; state and owner unchanged. Fixed-clock evidence where appropriate. |
-| Anti-forgery rejection | Authenticated Administrator submits Cancel Event POST without a verification token. | HTTP 400; persisted Event status and `OrganizerId` remain unchanged. |
-| Organizer grant and removal | Administrator grants then removes Organizer for an existing Participant; target signs out/in after each. | New session changes protected Organizer access; target identity and existing Event owner keys persist. |
-| Category uniqueness | Create `Technology`; attempt `technology`; create `Arts`, rename first to `ARTS`; repeat unchanged-name Edit. | Case-variant conflicts rejected with field message; unchanged-name Edit accepted. SQL index retained. |
-| Category deletion | Try Delete GET and direct POST on referenced Category; then delete a genuinely unused one. | GET never deletes; referenced Category and Events remain; unused Category deleted after valid POST. |
-| Inherited regressions | Revisit catalog filters/10-25-50 pagination, Cancelled Details, Participant Register/Mine/Cancel, Organizer Edit/Publish/Cancel/Delete. | Earlier behavioral contracts retained with useful feedback and correct persisted state. |
-| Accessibility spot check | Keyboard through list links, forms, feedback, and confirmation on narrow viewport. | Focus is visible, controls labeled, status/error text readable and usable without a UI library. |
+| Scenario                    | Prerequisites, inputs, and steps                                                                                                        | Expected result and evidence                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Owned registration view     | Organizer A opens Registrations for an owned Event with two rows and Capacity 4.                                                        | Names/emails visible to A; current count 2, remaining 2; no write occurs. Observe the page values and persisted row count. |
+| Forged ownership            | Organizer A requests B's Event ID directly.                                                                                             | Established not-found response; no participant names/emails. URL/response and row check.                                   |
+| SRS dual-role exception     | Account with Organizer+Administrator accesses another owner's Registration URL.                                                         | Allowed view for foreign Event; ordinary Organizer remains denied.                                                         |
+| Role-protected routes       | Anonymous/Participant/Organizer directly visit `/Admin`, `/Admin/Events`, `/AdminUsers`, `/AdminCategories`.                            | Login for anonymous; Access Denied for authenticated non-admin; no admin data.                                             |
+| Cross-owner cancellation    | Administrator POSTs with token for future Published Event owned by B.                                                                   | Status Cancelled; `OrganizerId` unchanged; original Event remains. Before/after row.                                       |
+| Ineligible cancellation     | Administrator submits Draft, Cancelled, exact-start, and past Published IDs.                                                            | Controlled refusal; state and owner unchanged. Fixed-clock evidence where appropriate.                                     |
+| Anti-forgery rejection      | Authenticated Administrator submits Cancel Event POST without a verification token.                                                     | HTTP 400; persisted Event status and `OrganizerId` remain unchanged.                                                       |
+| Organizer grant and removal | Administrator grants then removes Organizer for an existing Participant; target signs out/in after each.                                | New session changes protected Organizer access; target identity and existing Event owner keys persist.                     |
+| Category uniqueness         | Create `Technology`; attempt `technology`; create `Arts`, rename first to `ARTS`; repeat unchanged-name Edit.                           | Case-variant conflicts rejected with field message; unchanged-name Edit accepted. SQL index retained.                      |
+| Category deletion           | Try Delete GET and direct POST on referenced Category; then delete a genuinely unused one.                                              | GET never deletes; referenced Category and Events remain; unused Category deleted after valid POST.                        |
+| Inherited regressions       | Revisit catalog filters/10-25-50 pagination, Cancelled Details, Participant Register/Mine/Cancel, Organizer Edit/Publish/Cancel/Delete. | Earlier behavioral contracts retained with useful feedback and correct persisted state.                                    |
+| Accessibility spot check    | Keyboard through list links, forms, feedback, and confirmation on narrow viewport.                                                      | Focus is visible, controls labeled, status/error text readable and usable without a UI library.                            |
 
 Record the actual browser URLs, actor roles, SQL Server record IDs, observed outcomes, and diagnosed failures. Enter `Not executed` for any scenario that could not run.
 
@@ -1848,17 +1848,17 @@ Record the actual browser URLs, actor roles, SQL Server record IDs, observed out
 
 Update the working course traceability record after performing the relevant checks. Start with `IMPLEMENTED—UNVERIFIED` for finished code and `PARTIAL` for incomplete acceptance checks. Update each row when you observe its specified verification in your environment. Prior Lesson 7 evidence should retain its original context rather than being relabeled as new Lesson 8 execution.
 
-| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
-| --- | --- | --- | --- | --- |
-| `UC-006`, `FR-REG-009`, `FR-REG-010` | Registration projection, authorized Event lookup, read-only Razor view | New owner/foreign/dual-role HTTP cases and manual count: Not executed | IMPLEMENTED—UNVERIFIED | Includes SRS exception for Organizer+Administrator. |
-| `FR-ADM-001`, `BR-AUT-003`, `BR-AUT-004` | Three Administrator-protected controller classes | Non-admin/anonymous direct HTTP requests: Not executed | IMPLEMENTED—UNVERIFIED | Verify authorization with real HTTP role/anonymous requests. |
-| `FR-ADM-002`, `UC-007` | Existing-user Organizer grant/remove commands | Membership and fresh-session checks: Not executed | IMPLEMENTED—UNVERIFIED | Only Organizer role changes. |
-| `FR-ADM-003`, `UC-008` | All-Event Administrator query and complete Razor view | Cross-owner/status HTTP and browser observations: Not executed | IMPLEMENTED—UNVERIFIED | Public and Organizer query scopes preserved. |
-| `FR-ADM-004`, `FR-EVT-010`, `UC-008` | Cross-owner cancellation POST with `TimeProvider` | Eligible/ineligible state and unchanged owner tests: Not executed | IMPLEMENTED—UNVERIFIED | Exact-start boundary retained. |
-| `FR-ADM-005`, `FR-ADM-006`, `BR-CAT-001` | Category forms, controller pre-check, explicit collation and unique index migration | SQL Server migration/duplicate-name tests: Not executed | IMPLEMENTED—UNVERIFIED | Migration must be inspected/applied to target database. |
-| `FR-ADM-007`, `BR-CAT-002` | Confirmation GET, guarded POST, inherited Restrict foreign key | In-use and unused deletion tests: Not executed | IMPLEMENTED—UNVERIFIED | SQL Server FK is final relational backstop. |
-| `FR-ACC-006`, `AC-006`, `AC-007` | Participant and Organizer protection retained; Administrator operations added | Cross-role HTTP and ownership matrix: Not executed for Lesson 8 | PARTIAL | Prior evidence must be reconciled before final project-wide status. |
-| `AC-005`, `AC-009`, `AC-010` | Database constraints, controlled refusals, new/retained tests | Migration and cumulative suite results: Not executed | PARTIAL | Record observed outcomes for critical business, integrity, and access-control cases. |
+| Requirement / Reference                  | Implementation / Artifact                                                           | Verification / Evidence                                               | Status                 | Notes                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------ |
+| `UC-006`, `FR-REG-009`, `FR-REG-010`     | Registration projection, authorized Event lookup, read-only Razor view              | New owner/foreign/dual-role HTTP cases and manual count: Not executed | IMPLEMENTED—UNVERIFIED | Includes SRS exception for Organizer+Administrator.                                  |
+| `FR-ADM-001`, `BR-AUT-003`, `BR-AUT-004` | Three Administrator-protected controller classes                                    | Non-admin/anonymous direct HTTP requests: Not executed                | IMPLEMENTED—UNVERIFIED | Verify authorization with real HTTP role/anonymous requests.                         |
+| `FR-ADM-002`, `UC-007`                   | Existing-user Organizer grant/remove commands                                       | Membership and fresh-session checks: Not executed                     | IMPLEMENTED—UNVERIFIED | Only Organizer role changes.                                                         |
+| `FR-ADM-003`, `UC-008`                   | All-Event Administrator query and complete Razor view                               | Cross-owner/status HTTP and browser observations: Not executed        | IMPLEMENTED—UNVERIFIED | Public and Organizer query scopes preserved.                                         |
+| `FR-ADM-004`, `FR-EVT-010`, `UC-008`     | Cross-owner cancellation POST with `TimeProvider`                                   | Eligible/ineligible state and unchanged owner tests: Not executed     | IMPLEMENTED—UNVERIFIED | Exact-start boundary retained.                                                       |
+| `FR-ADM-005`, `FR-ADM-006`, `BR-CAT-001` | Category forms, controller pre-check, explicit collation and unique index migration | SQL Server migration/duplicate-name tests: Not executed               | IMPLEMENTED—UNVERIFIED | Migration must be inspected/applied to target database.                              |
+| `FR-ADM-007`, `BR-CAT-002`               | Confirmation GET, guarded POST, inherited Restrict foreign key                      | In-use and unused deletion tests: Not executed                        | IMPLEMENTED—UNVERIFIED | SQL Server FK is final relational backstop.                                          |
+| `FR-ACC-006`, `AC-006`, `AC-007`         | Participant and Organizer protection retained; Administrator operations added       | Cross-role HTTP and ownership matrix: Not executed for Lesson 8       | PARTIAL                | Prior evidence must be reconciled before final project-wide status.                  |
+| `AC-005`, `AC-009`, `AC-010`             | Database constraints, controlled refusals, new/retained tests                       | Migration and cumulative suite results: Not executed                  | PARTIAL                | Record observed outcomes for critical business, integrity, and access-control cases. |
 
 **Evidence context:** Run `dotnet build` and `dotnet test`, record the test results, and compare the manual inspector output with the expected scenarios. Both are necessary to evidence that requirements have been implemented and verified.
 
@@ -1879,19 +1879,19 @@ git commit -m "Lesson 08: Implemented and Verified"
 
 Consider the single question, “May this person perform this operation on this resource now?” There are several independent facts in the answer: **identity** (who is authenticated), **role** (which broad privileges the person has), **relationship** (whether the person owns the Event), **operation** (read Registrations or cancel an Event), and **state** (whether a Published Event has already started). No single role flag settles every question.
 
-| Actor and request | Role boundary | Resource/state boundary | Decision |
-| --- | --- | --- | --- |
-| Administrator-only reads any Event Registrations | Administrator without Organizer | Cannot enter Organizer-only endpoint | Deny |
-| Organizer A reads own Event Registrations | Organizer | Owner A | Allow read |
-| Organizer A reads Organizer B's Registrations | Organizer | Foreign owner | Not found / refuse |
-| Organizer with Administrator also reads B's Registrations | Organizer and Administrator | UC-006 exception | Allow read |
-| Participant reads Organizer Registrations | No Organizer role | Ownership irrelevant | Deny |
-| Administrator cancels B's future Published Event | Administrator | Published and not started | Allow mutation; retain owner |
-| Administrator cancels a Draft | Administrator | Invalid lifecycle transition | Refuse mutation |
+| Actor and request                                         | Role boundary                   | Resource/state boundary              | Decision                     |
+| --------------------------------------------------------- | ------------------------------- | ------------------------------------ | ---------------------------- |
+| Administrator-only reads any Event Registrations          | Administrator without Organizer | Cannot enter Organizer-only endpoint | Deny                         |
+| Organizer A reads own Event Registrations                 | Organizer                       | Owner A                              | Allow read                   |
+| Organizer A reads Organizer B's Registrations             | Organizer                       | Foreign owner                        | Not found / refuse           |
+| Organizer with Administrator also reads B's Registrations | Organizer and Administrator     | UC-006 exception                     | Allow read                   |
+| Participant reads Organizer Registrations                 | No Organizer role               | Ownership irrelevant                 | Deny                         |
+| Administrator cancels B's future Published Event          | Administrator                   | Published and not started            | Allow mutation; retain owner |
+| Administrator cancels a Draft                             | Administrator                   | Invalid lifecycle transition         | Refuse mutation              |
 
 This illustrates **effective authority**: the authorization decision is specific to a principal, resource, operation, and state. The server evaluates it from trusted identity and persisted data. Event ownership represents a durable domain relationship; the Organizer role represents a revocable permission. Consequently, revoking Organizer access changes a user's permitted operations while retaining Event ownership.
 
-For example, Organizer A can open the management list and see owned Event IDs. When A types Organizer B's Event ID into the Registration URL, the protected lookup performs a fresh owner test; prior navigation offers no special authority. A dual-role Organizer/Administrator uses the specific exception in `UC-006`, while an Administrator-only account uses the dedicated administration surfaces. Write the authorization rule in terms of *operation plus resource* rather than scattering role checks through unrelated view conditions.
+For example, Organizer A can open the management list and see owned Event IDs. When A types Organizer B's Event ID into the Registration URL, the protected lookup performs a fresh owner test; prior navigation offers no special authority. A dual-role Organizer/Administrator uses the specific exception in `UC-006`, while an Administrator-only account uses the dedicated administration surfaces. Write the authorization rule in terms of _operation plus resource_ rather than scattering role checks through unrelated view conditions.
 
 ### Independent roles, combined privileges, and the dual-role exception
 
@@ -1918,14 +1918,14 @@ Contrast these forms:
 
 Two separately applied `[Authorize]` requirements normally accumulate (AND), while the comma-delimited roles in **one** attribute mean OR. When `AdminController` already requires Administrator, `@if (User.IsInRole(RoleNames.Organizer))` in the Administrator Event view deliberately shows the Registrations link only to a **dual-role** account. UI link hiding is only discoverability; direct foreign-ID requests must still be refused on the server.
 
-| Principal | Read owned registrations | Read foreign registrations | Organizer edit a foreign Event | Administrator cancel a future Published Event |
-| --- | --- | --- | --- | --- |
-| Organizer-only | Yes | No (404) | No | No |
-| Administrator-only | No (role denial) | No (role denial) | No | Yes |
-| Organizer + Administrator | Yes | Yes (`UC-006`) | No | Yes |
-| Participant-only | No | No | No | No |
+| Principal                 | Read owned registrations | Read foreign registrations | Organizer edit a foreign Event | Administrator cancel a future Published Event |
+| ------------------------- | ------------------------ | -------------------------- | ------------------------------ | --------------------------------------------- |
+| Organizer-only            | Yes                      | No (404)                   | No                             | No                                            |
+| Administrator-only        | No (role denial)         | No (role denial)           | No                             | Yes                                           |
+| Organizer + Administrator | Yes                      | Yes (`UC-006`)             | No                             | Yes                                           |
+| Participant-only          | No                       | No                         | No                             | No                                            |
 
-**Privacy boundary:** Registration lists contain participant names and email addresses. The role-plus-resource check enforces the application's *current-request* disclosure rule, but this alone does **not** prove independent separation of duties against someone who can assign the missing role. Lesson 9 evaluates that stronger claim. Do not expand the dual-role registration **read** exception into foreign-owner Organizer mutations.
+**Privacy boundary:** Registration lists contain participant names and email addresses. The role-plus-resource check enforces the application's _current-request_ disclosure rule, but this alone does **not** prove independent separation of duties against someone who can assign the missing role. Lesson 9 evaluates that stronger claim. Do not expand the dual-role registration **read** exception into foreign-owner Organizer mutations.
 
 ## Query scope, information exposure, and derived registration state
 
@@ -1941,12 +1941,12 @@ Privilege determines **who may request** an administrative cancellation. The lif
 
 Read-only GETs may display candidate controls. A POST performs the actual write only after server authorization, anti-forgery validation, persisted-state retrieval, and the current-time check. The POST checks role, current Event status, and time independently of the button displayed on the earlier GET. The request at the exact start boundary is refused because eligibility requires `StartDateTime > now`. The shared `TimeProvider` makes the strict start-boundary decision reproducible. The Administrator workflow and Organizer lifecycle use the same state transition, while differing in who is permitted to initiate it.
 
-| Request stage | Responsibility | Example failure behavior |
-| --- | --- | --- |
-| Authenticate and authorize | Confirm the caller may invoke Administrator commands | Login or Access Denied |
-| Resolve resource | Load persisted Event by ID | HTTP 404 for missing ID |
-| Check state and time | Enforce Published/not-started invariant | Controlled message, no mutation |
-| Save and redirect | Persist valid transition and show feedback | Cancelled persists; owner stays fixed |
+| Request stage              | Responsibility                                       | Example failure behavior              |
+| -------------------------- | ---------------------------------------------------- | ------------------------------------- |
+| Authenticate and authorize | Confirm the caller may invoke Administrator commands | Login or Access Denied                |
+| Resolve resource           | Load persisted Event by ID                           | HTTP 404 for missing ID               |
+| Check state and time       | Enforce Published/not-started invariant              | Controlled message, no mutation       |
+| Save and redirect          | Persist valid transition and show feedback           | Cancelled persists; owner stays fixed |
 
 ## Least privilege, role assignment, and session state
 
@@ -1956,11 +1956,11 @@ An administrative role-change form is a narrowly scoped security-sensitive comma
 
 Identity role membership changes in persistence when an Administrator grants or removes Organizer. An authenticated cookie carries claims issued for a particular session; its refresh and revalidation schedule determines when an existing session sees the changed privileges.
 
-| Moment | Persisted Organizer membership | Effective access in a newly issued session |
-| --- | --- | --- |
-| Before grant | Absent | Participant-level access |
-| After grant | Present | Organizer management access |
-| After removal | Absent | Participant-level access; existing Event owner IDs remain unchanged |
+| Moment        | Persisted Organizer membership | Effective access in a newly issued session                          |
+| ------------- | ------------------------------ | ------------------------------------------------------------------- |
+| Before grant  | Absent                         | Participant-level access                                            |
+| After grant   | Present                        | Organizer management access                                         |
+| After removal | Absent                         | Participant-level access; existing Event owner IDs remain unchanged |
 
 For example, grant Organizer access to a Participant, associate a Draft Event with the newly authorized account, then remove Organizer access. The user's new session loses Organizer management permission, while the Event retains the same owner key. End the affected session and sign in again when verifying these transitions. For systems requiring immediate revocation, configure and verify the permitted claim-refresh or session-invalidation window. Additional strategies are compared in [Authorization architectures and privilege lifecycle](#authorization-architectures-and-privilege-lifecycle).
 
@@ -1976,12 +1976,12 @@ The layers are complementary: `[Required]` and maximum length constrain the inpu
 
 Deleting a Category changes the meaning of any Event that references it. The SRS resolves this by refusing deletion while even one Event uses the Category. Confirmation GET provides context; `DeleteConfirmed` POST rechecks the current relational state before calling `Remove`. The existing Event→Category `Restrict` foreign key is a second, independent guarantee if another transaction inserts a reference between the pre-check and the delete.
 
-| Sequence | Administrator request | Other concurrent request | Integrity outcome |
-| --- | --- | --- | --- |
-| Initial check | Reads zero referencing Events | — | Deletion appears eligible |
-| Interleaving | Prepares Category removal | Adds an Event referring to that Category | Category is now referenced |
-| Save | Requests the DELETE | Commits or competes for locks | SQL Server enforces the relationship |
-| Response | Handles the expected named FK conflict | Retains a valid Event reference | Both Event and Category remain consistent |
+| Sequence      | Administrator request                  | Other concurrent request                 | Integrity outcome                         |
+| ------------- | -------------------------------------- | ---------------------------------------- | ----------------------------------------- |
+| Initial check | Reads zero referencing Events          | —                                        | Deletion appears eligible                 |
+| Interleaving  | Prepares Category removal              | Adds an Event referring to that Category | Category is now referenced                |
+| Save          | Requests the DELETE                    | Commits or competes for locks            | SQL Server enforces the relationship      |
+| Response      | Handles the expected named FK conflict | Retains a valid Event reference          | Both Event and Category remain consistent |
 
 This timeline illustrates why a friendly pre-check and a database constraint solve different parts of the same user workflow.
 
@@ -2067,22 +2067,22 @@ For the Organizer Registration page, combine a foreign-ID HTTP request with insp
 
 # Troubleshooting Common Problems
 
-| Symptom | Likely cause / diagnosis | Correction / verification |
-| --- | --- | --- |
-| Another Organizer can see private Registrations | Event lookup omits `OrganizerId` / explicit dual-role rule | Inspect the Event predicate, repeat forged-ID HTTP request, verify no participant data in response. |
-| Dual-role Organizer gets not found on foreign Event | Owner filter does not incorporate `UC-006` Administrator exception | Check actual dual-role claims and predicate; test ordinary and dual-role identities separately. |
-| Administrator list shows only upcoming Published Events | Public catalog query reused for admin | Query all Events without public eligibility filter; compare Draft and Cancelled rows. |
-| Administrator cancellation unexpectedly changes the owner | `OrganizerId` was reassigned to reuse an Organizer mutation | Remove reassignment; change only permitted status and inspect the same persisted Event ID. |
-| Admin cancellation differs at exact start time | `DateTime.Now` used instead of injected clock | Use `TimeProvider.GetLocalNow().DateTime` consistently and a fixed-time regression. |
-| Participant sees Admin navigation or gains access | Role-aware UI treated as security or missing authorization attribute | Check class-level Administrator policy and test direct authenticated requests. |
-| Role removal appears ineffective in target browser | Old authenticated cookie still carries previous role claims | End target session, sign in again, verify role membership and protected endpoint. |
-| Category duplicate differs only by case but is inserted | Unique index/collation absent or unapplied migration | Inspect schema, apply reviewed migration, repeat conflict against SQL Server. |
-| Existing Category cannot keep its own name on Edit | Duplicate check fails to exclude current Category ID | Add exclusion predicate; run unchanged-name and cross-record conflict cases. |
-| Category referenced by Event is deleted or Event is cascaded | Restrict relationship modified or only UI link hidden | Reinstate restrictive FK, inspect migration, run direct POST and row-preservation checks. |
-| Every database failure reports duplicate name | Broad exception handler replaces narrow SQL Server error checks | Filter uniqueness errors 2601/2627 and FK 547; let other faults surface for diagnosis. |
-| New tests fail to compile after controller change | Old test constructs `EventsController` with obsolete parameters | Reuse the accepted host and current constructor/dependencies; avoid creating another fixture. |
-| Protected route unexpectedly accepts a Participant | Missing Administrator authorization on endpoint | Send authenticated Participant HTTP request and inspect server authorization and response status. |
-| Prior registration-capacity tests regress | Existing RegistrationService or guarded capacity Edit altered accidentally | Revert unrelated changes, run existing SQL Server and HTTP regressions, check final count/capacity invariant. |
+| Symptom                                                      | Likely cause / diagnosis                                                   | Correction / verification                                                                                     |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Another Organizer can see private Registrations              | Event lookup omits `OrganizerId` / explicit dual-role rule                 | Inspect the Event predicate, repeat forged-ID HTTP request, verify no participant data in response.           |
+| Dual-role Organizer gets not found on foreign Event          | Owner filter does not incorporate `UC-006` Administrator exception         | Check actual dual-role claims and predicate; test ordinary and dual-role identities separately.               |
+| Administrator list shows only upcoming Published Events      | Public catalog query reused for admin                                      | Query all Events without public eligibility filter; compare Draft and Cancelled rows.                         |
+| Administrator cancellation unexpectedly changes the owner    | `OrganizerId` was reassigned to reuse an Organizer mutation                | Remove reassignment; change only permitted status and inspect the same persisted Event ID.                    |
+| Admin cancellation differs at exact start time               | `DateTime.Now` used instead of injected clock                              | Use `TimeProvider.GetLocalNow().DateTime` consistently and a fixed-time regression.                           |
+| Participant sees Admin navigation or gains access            | Role-aware UI treated as security or missing authorization attribute       | Check class-level Administrator policy and test direct authenticated requests.                                |
+| Role removal appears ineffective in target browser           | Old authenticated cookie still carries previous role claims                | End target session, sign in again, verify role membership and protected endpoint.                             |
+| Category duplicate differs only by case but is inserted      | Unique index/collation absent or unapplied migration                       | Inspect schema, apply reviewed migration, repeat conflict against SQL Server.                                 |
+| Existing Category cannot keep its own name on Edit           | Duplicate check fails to exclude current Category ID                       | Add exclusion predicate; run unchanged-name and cross-record conflict cases.                                  |
+| Category referenced by Event is deleted or Event is cascaded | Restrict relationship modified or only UI link hidden                      | Reinstate restrictive FK, inspect migration, run direct POST and row-preservation checks.                     |
+| Every database failure reports duplicate name                | Broad exception handler replaces narrow SQL Server error checks            | Filter uniqueness errors 2601/2627 and FK 547; let other faults surface for diagnosis.                        |
+| New tests fail to compile after controller change            | Old test constructs `EventsController` with obsolete parameters            | Reuse the accepted host and current constructor/dependencies; avoid creating another fixture.                 |
+| Protected route unexpectedly accepts a Participant           | Missing Administrator authorization on endpoint                            | Send authenticated Participant HTTP request and inspect server authorization and response status.             |
+| Prior registration-capacity tests regress                    | Existing RegistrationService or guarded capacity Edit altered accidentally | Revert unrelated changes, run existing SQL Server and HTTP regressions, check final count/capacity invariant. |
 
 # Checking Your Understanding
 
@@ -2172,12 +2172,12 @@ Role-based checks group permissions at the actor level. A claim-based system rep
 
 In CEMS, the ordinary Organizer Registration decision is an example of a role predicate plus a resource predicate. A broader system might register an authorization handler that receives the resource and operation, avoiding duplicated predicates across many controllers. That indirection has costs: more components and authorization rules that are less visible at the action site. For a small set of actor-specific operations, explicit controller checks remain clear.
 
-| Mechanism | Decision input | Illustrative use |
-| --- | --- | --- |
-| Role | Broad membership | May enter Administration |
-| Claim | Statement carried by the principal | Has a particular institution affiliation |
-| Policy | Combined requirements | Requires elevated membership and an approved context |
-| Resource-based check | Specific record and operation | May read this Event's Registrations |
+| Mechanism            | Decision input                     | Illustrative use                                     |
+| -------------------- | ---------------------------------- | ---------------------------------------------------- |
+| Role                 | Broad membership                   | May enter Administration                             |
+| Claim                | Statement carried by the principal | Has a particular institution affiliation             |
+| Policy               | Combined requirements              | Requires elevated membership and an approved context |
+| Resource-based check | Specific record and operation      | May read this Event's Registrations                  |
 
 The dimensions can be combined. A resource handler might implement the ownership rule for many different protected endpoints, while an outer role check still limits the workflow to Organizers.
 
@@ -2203,12 +2203,12 @@ Whitespace also deserves attention. The Category form trims surrounding whitespa
 
 ### Comparing uniqueness designs
 
-| Approach | Strength | Trade-off |
-| --- | --- | --- |
-| Column collation with unique index (CEMS) | Enforces case-insensitive uniqueness directly on the stored name | Provider-specific collation choice; migration must reconcile existing data |
-| Separate normalized-name key with unique index | Can make canonical comparison explicit and reusable across queries | Additional persisted or computed field and normalization contract |
-| Application-only lowercase pre-check | Simple immediate form feedback | Cannot enforce uniqueness against concurrent writers; affected by provider comparison differences |
-| Database-specific expression/computed index | Can support specialized comparisons and searches | Portability, migrations, and query matching become more complex |
+| Approach                                       | Strength                                                           | Trade-off                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Column collation with unique index (CEMS)      | Enforces case-insensitive uniqueness directly on the stored name   | Provider-specific collation choice; migration must reconcile existing data                        |
+| Separate normalized-name key with unique index | Can make canonical comparison explicit and reusable across queries | Additional persisted or computed field and normalization contract                                 |
+| Application-only lowercase pre-check           | Simple immediate form feedback                                     | Cannot enforce uniqueness against concurrent writers; affected by provider comparison differences |
+| Database-specific expression/computed index    | Can support specialized comparisons and searches                   | Portability, migrations, and query matching become more complex                                   |
 
 The last two database-backed designs are legitimate options under different requirements; none makes a user-facing pre-check sufficient as the sole consistency guarantee. An existing database may contain case-insensitive duplicates, surrounding whitespace, or values longer than the proposed storage limit. Inspect these records and their references before adding the constraint. A deliberate migration should identify conflicts before attempting the constraint change. If `Music` and `music` both exist, review every referencing Event and select a canonical Category before merging records or applying the index. Preserve relationship identities and use a backup or controlled rollback plan before changing an established dataset.
 
@@ -2216,12 +2216,12 @@ The last two database-backed designs are legitimate options under different requ
 
 The selected CEMS design lets the unique index arbitrate competing inserts and the restrictive foreign key arbitrate deletion/reference conflicts. Other systems may add explicit locking, an application-level serialization queue, or a bounded retry policy when the cost of contention justifies it.
 
-| Strategy | Useful when | Engineering trade-off |
-| --- | --- | --- |
-| Constraint plus controlled conflict response | A conflicting write is rare and users can revise their request | Small implementation, precise persisted invariant |
-| Explicit transaction with coordinated locks | Multiple dependent decisions must observe one serialized state | Stronger coordination, potential blocking and deadlocks |
-| Bounded retry after transient failures | The operation is safe to repeat and contention is temporary | Requires idempotency rules, retry limits, and clear failure feedback |
-| Serialized command processing | Operations need ordered throughput across callers | Additional worker, queue, and operational failure modes |
+| Strategy                                     | Useful when                                                    | Engineering trade-off                                                |
+| -------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Constraint plus controlled conflict response | A conflicting write is rare and users can revise their request | Small implementation, precise persisted invariant                    |
+| Explicit transaction with coordinated locks  | Multiple dependent decisions must observe one serialized state | Stronger coordination, potential blocking and deadlocks              |
+| Bounded retry after transient failures       | The operation is safe to repeat and contention is temporary    | Requires idempotency rules, retry limits, and clear failure feedback |
+| Serialized command processing                | Operations need ordered throughput across callers              | Additional worker, queue, and operational failure modes              |
 
 A duplicate Category name is a semantic conflict: retrying the identical insert will still violate the uniqueness rule. A transient deadlock or connection failure has different recovery characteristics. Choose retry behavior by the failure's meaning, preserve narrow database constraints, and keep the user-facing outcome deterministic.
 

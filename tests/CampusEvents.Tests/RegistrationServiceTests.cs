@@ -198,4 +198,64 @@ public class RegistrationServiceTests
 		Assert.Equal(RegistrationAttemptStatus.Unavailable, result);
 		Assert.Equal(0, await check.Registrations.CountAsync());
 	}
+
+	[Fact]
+	public async Task ExactStart_RegistrationIsUnavailableAndLeavesDatabaseUnchanged()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var clock = FixedClock();
+		var (eventId, userA, _) = await ScenarioAsync(database, EventStatus.Published, 2, clock);
+		await using (var arrange = database.CreateContext())
+		{
+			var item = await arrange.Events.SingleAsync(e => e.Id == eventId);
+			item.StartDateTime = clock.GetLocalNow().DateTime;
+			await arrange.SaveChangesAsync();
+		}
+		await using (var attempt = database.CreateContext())
+		{
+			Assert.Equal(RegistrationAttemptStatus.Unavailable,
+				await new RegistrationService(attempt, clock).TryRegisterAsync(userA, eventId));
+		}
+		await using var verify = database.CreateContext();
+		Assert.Equal(0, await verify.Registrations.CountAsync(r => r.EventId == eventId));
+	}
+
+	[Fact]
+	public async Task FullEvent_RejectsSecondParticipantWithoutExtraRow()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var clock = FixedClock();
+		var (eventId, userA, userB) = await ScenarioAsync(database, EventStatus.Published, 1, clock);
+		await using (var first = database.CreateContext())
+		{
+			Assert.Equal(RegistrationAttemptStatus.Success,
+				await new RegistrationService(first, clock).TryRegisterAsync(userA, eventId));
+		}
+		await using (var second = database.CreateContext())
+		{
+			Assert.Equal(RegistrationAttemptStatus.Full,
+				await new RegistrationService(second, clock).TryRegisterAsync(userB, eventId));
+		}
+		await using var verify = database.CreateContext();
+		var rows = await verify.Registrations.AsNoTracking()
+			.Where(r => r.EventId == eventId).ToListAsync();
+		Assert.Single(rows);
+		Assert.Equal(userA, rows[0].UserId);
+	}
+
+	[Fact]
+	public async Task SuccessfulRegistration_PersistsAcrossIndependentContexts()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var clock = FixedClock();
+		var (eventId, userA, _) = await ScenarioAsync(database, EventStatus.Published, 2, clock);
+		await using (var context = database.CreateContext())
+		{
+			Assert.Equal(RegistrationAttemptStatus.Success,
+				await new RegistrationService(context, clock).TryRegisterAsync(userA, eventId));
+		}
+		await using var reopened = database.CreateContext();
+		Assert.Equal(1, await reopened.Registrations.AsNoTracking()
+			.CountAsync(r => r.EventId == eventId && r.UserId == userA));
+	}
 }

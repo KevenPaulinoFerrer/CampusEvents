@@ -12,14 +12,10 @@ namespace CampusEvents.Controllers;
 public class AdminUsersController : Controller
 {
 	private readonly UserManager<ApplicationUser> _userManager;
-	private readonly ILogger<AdminUsersController> _logger;
 
-	public AdminUsersController(
-		UserManager<ApplicationUser> userManager,
-		ILogger<AdminUsersController> logger)
+	public AdminUsersController(UserManager<ApplicationUser> userManager)
 	{
 		_userManager = userManager;
-		_logger = logger;
 	}
 
 	[HttpGet]
@@ -32,10 +28,12 @@ public class AdminUsersController : Controller
 		var organizerIds = organizers.Select(user => user.Id).ToHashSet();
 
 		var model = users.Select(user => new AdminUserViewModel
-				{
-					Id = user.Id, DisplayName = user.DisplayName, Email = user.Email ?? string.Empty,
-					IsOrganizer = organizerIds.Contains(user.Id)
-				}).ToList();
+		{
+			Id = user.Id,
+			DisplayName = user.DisplayName,
+			Email = user.Email ?? string.Empty,
+			IsOrganizer = organizerIds.Contains(user.Id)
+		}).ToList();
 
 		return View(model);
 	}
@@ -66,14 +64,6 @@ public class AdminUsersController : Controller
 
 			return RedirectToAction(nameof(Index));
 		}
-
-		_logger.LogInformation(
-			"Security action {Action} by {ActorId} on User/{TargetId}: {Outcome}; trace {TraceId}",
-			"OrganizerGrant",
-			_userManager.GetUserId(User),
-			user.Id,
-			"Succeeded",
-			HttpContext.TraceIdentifier);
 
 		TempData["StatusMessage"] = $"Organizer access was granted to {user.DisplayName}.";
 
@@ -106,14 +96,6 @@ public class AdminUsersController : Controller
 
 			return RedirectToAction(nameof(Index));
 		}
-
-		_logger.LogInformation(
-			"Security action {Action} by {ActorId} on User/{TargetId}: {Outcome}; trace {TraceId}",
-			"OrganizerRemove",
-			_userManager.GetUserId(User),
-			user.Id,
-			"Succeeded",
-			HttpContext.TraceIdentifier);
 
 		TempData["StatusMessage"] = $"Organizer access was removed from {user.DisplayName}.";
 

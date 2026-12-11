@@ -253,4 +253,69 @@ public class LifecycleAndAdminTests
 			controller.TempData["ErrorMessage"]);
 	}
 
+
+	[Fact]
+	public async Task Administrator_Cancel_AtExactStart_RefusesMutation()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var clock = FixedClock();
+		var seed = await SeedEventAsync(database, EventStatus.Published,
+			clock.GetLocalNow().DateTime);
+		await using (var context = database.CreateContext())
+		{
+			var controller = new AdminController(context, clock);
+			ConfigureTempData(controller);
+			Assert.IsType<RedirectToActionResult>(await controller.CancelEvent(seed.EventId));
+			Assert.Equal("A Published Event can be cancelled only before it starts.",
+				controller.TempData["ErrorMessage"]);
+		}
+		await using var verify = database.CreateContext();
+		Assert.Equal(EventStatus.Published,
+			(await verify.Events.AsNoTracking().SingleAsync(e => e.Id == seed.EventId)).Status);
+	}
+
+	[Fact]
+	public async Task Administrator_Cancel_AlreadyCancelledEvent_RemainsCancelled()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var clock = FixedClock();
+		var seed = await SeedEventAsync(database, EventStatus.Cancelled,
+			clock.GetLocalNow().DateTime.AddDays(1));
+		await using (var context = database.CreateContext())
+		{
+			var controller = new AdminController(context, clock);
+			ConfigureTempData(controller);
+			await controller.CancelEvent(seed.EventId);
+			Assert.Equal("Only a Published Event can be cancelled.",
+				controller.TempData["ErrorMessage"]);
+		}
+		await using var verify = database.CreateContext();
+		Assert.Equal(EventStatus.Cancelled,
+			(await verify.Events.AsNoTracking().SingleAsync(e => e.Id == seed.EventId)).Status);
+	}
+
+	[Fact]
+	public async Task Category_RejectedRename_DoesNotChangePersistedName()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		int categoryId;
+		await using (var seed = database.CreateContext())
+		{
+			var category = new Category { Name = "Arts" };
+			seed.Categories.AddRange(category, new Category { Name = "Technology" });
+			await seed.SaveChangesAsync();
+			categoryId = category.Id;
+		}
+		await using (var context = database.CreateContext())
+		{
+			var controller = new AdminCategoriesController(context);
+			var result = await controller.Edit(categoryId,
+				new CategoryInputModel { Name = " TECHNOLOGY " });
+			Assert.IsType<ViewResult>(result);
+			Assert.False(controller.ModelState.IsValid);
+		}
+		await using var verify = database.CreateContext();
+		Assert.Equal("Arts", (await verify.Categories.AsNoTracking()
+			.SingleAsync(c => c.Id == categoryId)).Name);
+	}
 }

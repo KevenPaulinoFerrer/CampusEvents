@@ -9,94 +9,93 @@ Revision: 2026.11.09.1
 - [SRS Requirements and Use Cases](#srs-requirements-and-use-cases)
 - [Guided Feature Preview](#guided-feature-preview)
 - [Guided Design and Coding](#guided-design-and-coding)
-	- [Protect and query the Organizer management list](#protect-and-query-the-organizer-management-list)
-	- [Render the owned-event management view](#render-the-owned-event-management-view)
-	- [Add role-aware navigation without replacing server authorization](#add-role-aware-navigation-without-replacing-server-authorization)
-	- [Add organizer-page styling](#add-organizer-page-styling)
-	- [Inspect the management-page checkpoint](#inspect-the-management-page-checkpoint)
-	- [Define an allowlisted Event input model](#define-an-allowlisted-event-input-model)
-	- [Prepare Category options and the create GET](#prepare-category-options-and-the-create-get)
-	- [Render an accessible create form](#render-an-accessible-create-form)
-	- [Add event-form styling](#add-event-form-styling)
-	- [Validate and persist create submissions](#validate-and-persist-create-submissions)
-	- [Trace binding, validation, and create persistence](#trace-binding-validation-and-create-persistence)
-		- [MVC binds the model](#mvc-binds-the-model)
-		- [The controller verifies Category existence](#the-controller-verifies-category-existence)
-		- [Invalid requests return before persistence](#invalid-requests-return-before-persistence)
-		- [Resolve the current user](#resolve-the-current-user)
-		- [Protected fields are assigned on the server](#protected-fields-are-assigned-on-the-server)
-		- [Persistence happens only after validation](#persistence-happens-only-after-validation)
-		- [POST/Redirect/GET](#postredirectget)
-	- [Preserve attempted values on failed submissions](#preserve-attempted-values-on-failed-submissions)
-	- [Reload an owned Draft for edit GET](#reload-an-owned-draft-for-edit-get)
-	- [Render the draft-only edit form](#render-the-draft-only-edit-form)
-	- [Re-query ownership and eligibility before edit POST](#re-query-ownership-and-eligibility-before-edit-post)
-	- [Review the cumulative public and Organizer controller](#review-the-cumulative-public-and-organizer-controller)
+  - [Protect and query the Organizer management list](#protect-and-query-the-organizer-management-list)
+  - [Render the owned-event management view](#render-the-owned-event-management-view)
+  - [Add role-aware navigation without replacing server authorization](#add-role-aware-navigation-without-replacing-server-authorization)
+  - [Add organizer-page styling](#add-organizer-page-styling)
+  - [Inspect the management-page checkpoint](#inspect-the-management-page-checkpoint)
+  - [Define an allowlisted Event input model](#define-an-allowlisted-event-input-model)
+  - [Prepare Category options and the create GET](#prepare-category-options-and-the-create-get)
+  - [Render an accessible create form](#render-an-accessible-create-form)
+  - [Add event-form styling](#add-event-form-styling)
+  - [Validate and persist create submissions](#validate-and-persist-create-submissions)
+  - [Trace binding, validation, and create persistence](#trace-binding-validation-and-create-persistence)
+    - [MVC binds the model](#mvc-binds-the-model)
+    - [The controller verifies Category existence](#the-controller-verifies-category-existence)
+    - [Invalid requests return before persistence](#invalid-requests-return-before-persistence)
+    - [Resolve the current user](#resolve-the-current-user)
+    - [Protected fields are assigned on the server](#protected-fields-are-assigned-on-the-server)
+    - [Persistence happens only after validation](#persistence-happens-only-after-validation)
+    - [POST/Redirect/GET](#postredirectget)
+  - [Preserve attempted values on failed submissions](#preserve-attempted-values-on-failed-submissions)
+  - [Reload an owned Draft for edit GET](#reload-an-owned-draft-for-edit-get)
+  - [Render the draft-only edit form](#render-the-draft-only-edit-form)
+  - [Re-query ownership and eligibility before edit POST](#re-query-ownership-and-eligibility-before-edit-post)
+  - [Review the cumulative public and Organizer controller](#review-the-cumulative-public-and-organizer-controller)
 - [Guided Discussion](#guided-discussion)
-	- [Stateful form workflows and HTTP request contracts](#stateful-form-workflows-and-http-request-contracts)
-	- [Model binding, trust boundaries, and input contracts](#model-binding-trust-boundaries-and-input-contracts)
-	- [Layered validation and relational integrity](#layered-validation-and-relational-integrity)
-	- [Validation feedback and form reconstruction](#validation-feedback-and-form-reconstruction)
-	- [Role authorization and resource ownership](#role-authorization-and-resource-ownership)
-	- [Current-state eligibility and guarded mutations](#current-state-eligibility-and-guarded-mutations)
-	- [Persistence boundaries and rejected writes](#persistence-boundaries-and-rejected-writes)
-	- [Verification of protected workflows](#verification-of-protected-workflows)
+  - [Stateful form workflows and HTTP request contracts](#stateful-form-workflows-and-http-request-contracts)
+  - [Model binding, trust boundaries, and input contracts](#model-binding-trust-boundaries-and-input-contracts)
+  - [Layered validation and relational integrity](#layered-validation-and-relational-integrity)
+  - [Validation feedback and form reconstruction](#validation-feedback-and-form-reconstruction)
+  - [Role authorization and resource ownership](#role-authorization-and-resource-ownership)
+  - [Current-state eligibility and guarded mutations](#current-state-eligibility-and-guarded-mutations)
+  - [Persistence boundaries and rejected writes](#persistence-boundaries-and-rejected-writes)
+  - [Verification of protected workflows](#verification-of-protected-workflows)
 - [Guided Verification and Validation](#guided-verification-and-validation)
-	- [Automated](#automated)
-		- [Five focused regression scenarios](#five-focused-regression-scenarios)
-		- [Add the HTTP and persistence tests](#add-the-http-and-persistence-tests)
-		- [Run the cumulative suite](#run-the-cumulative-suite)
-	- [Manual](#manual)
-		- [Create validation scenarios](#create-validation-scenarios)
-		- [Missing required input](#missing-required-input)
-		- [End is not after start](#end-is-not-after-start)
-		- [Non-positive capacity](#non-positive-capacity)
-		- [Nonexistent Category manipulation](#nonexistent-category-manipulation)
-		- [Valid create](#valid-create)
-		- [Verification matrix](#verification-matrix)
-		- [Browser and CSS verification](#browser-and-css-verification)
-		- [Verify server-assigned owner and status](#verify-server-assigned-owner-and-status)
-		- [Verify failed create does not partially persist](#verify-failed-create-does-not-partially-persist)
-		- [Verify failed edit does not partially persist](#verify-failed-edit-does-not-partially-persist)
-		- [Demonstrate the changed-id ownership attack](#demonstrate-the-changed-id-ownership-attack)
-		- [Regression check the public catalog](#regression-check-the-public-catalog)
-		- [Regression check authentication](#regression-check-authentication)
-	- [SRS Traceability Matrix Update with Evidence](#srs-traceability-matrix-update-with-evidence)
+  - [Automated](#automated)
+    - [Five focused regression scenarios](#five-focused-regression-scenarios)
+    - [Add the HTTP and persistence tests](#add-the-http-and-persistence-tests)
+    - [Run the cumulative suite](#run-the-cumulative-suite)
+  - [Manual](#manual)
+    - [Create validation scenarios](#create-validation-scenarios)
+    - [Missing required input](#missing-required-input)
+    - [End is not after start](#end-is-not-after-start)
+    - [Non-positive capacity](#non-positive-capacity)
+    - [Nonexistent Category manipulation](#nonexistent-category-manipulation)
+    - [Valid create](#valid-create)
+    - [Verification matrix](#verification-matrix)
+    - [Browser and CSS verification](#browser-and-css-verification)
+    - [Verify server-assigned owner and status](#verify-server-assigned-owner-and-status)
+    - [Verify failed create does not partially persist](#verify-failed-create-does-not-partially-persist)
+    - [Verify failed edit does not partially persist](#verify-failed-edit-does-not-partially-persist)
+    - [Demonstrate the changed-id ownership attack](#demonstrate-the-changed-id-ownership-attack)
+    - [Regression check the public catalog](#regression-check-the-public-catalog)
+    - [Regression check authentication](#regression-check-authentication)
+  - [SRS Traceability Matrix Update with Evidence](#srs-traceability-matrix-update-with-evidence)
 - [Guided Exercises](#guided-exercises)
-	- [Exercise: extend the management list with location](#exercise-extend-the-management-list-with-location)
-	- [Exercise: add an independent invalid-input regression](#exercise-add-an-independent-invalid-input-regression)
-	- [Exercise: attempt ownership and protected-field tampering](#exercise-attempt-ownership-and-protected-field-tampering)
-	- [Exercise: evaluate the form-validation design](#exercise-evaluate-the-form-validation-design)
+  - [Exercise: extend the management list with location](#exercise-extend-the-management-list-with-location)
+  - [Exercise: add an independent invalid-input regression](#exercise-add-an-independent-invalid-input-regression)
+  - [Exercise: attempt ownership and protected-field tampering](#exercise-attempt-ownership-and-protected-field-tampering)
+  - [Exercise: evaluate the form-validation design](#exercise-evaluate-the-form-validation-design)
 - [Troubleshooting Common Problems](#troubleshooting-common-problems)
-	- [Diagnostic walkthroughs](#diagnostic-walkthroughs)
-		- [Putting Organizer authorization on the whole Controller](#putting-organizer-authorization-on-the-whole-controller)
-		- [Binding the persisted `Event` entity directly](#binding-the-persisted-event-entity-directly)
-		- [Adding hidden `OrganizerId` or `Status` inputs](#adding-hidden-organizerid-or-status-inputs)
-		- [Forgetting `[ValidateAntiForgeryToken]`](#forgetting-validateantiforgerytoken)
-		- [Forgetting to repopulate categories](#forgetting-to-repopulate-categories)
-		- [Checking only `CategoryId > 0`](#checking-only-categoryid--0)
-		- [Mutating before ownership is proven](#mutating-before-ownership-is-proven)
-		- [Using a hidden edit button as authorization](#using-a-hidden-edit-button-as-authorization)
-		- [Calling `SaveChangesAsync()` before validation is complete](#calling-savechangesasync-before-validation-is-complete)
-		- [Forgetting that ModelState preserves attempted values](#forgetting-that-modelstate-preserves-attempted-values)
-		- [Adding a migration for `EventInputModel`](#adding-a-migration-for-eventinputmodel)
-		- [Accidentally adding lifecycle behavior](#accidentally-adding-lifecycle-behavior)
+  - [Diagnostic walkthroughs](#diagnostic-walkthroughs)
+    - [Putting Organizer authorization on the whole Controller](#putting-organizer-authorization-on-the-whole-controller)
+    - [Binding the persisted `Event` entity directly](#binding-the-persisted-event-entity-directly)
+    - [Adding hidden `OrganizerId` or `Status` inputs](#adding-hidden-organizerid-or-status-inputs)
+    - [Forgetting `[ValidateAntiForgeryToken]`](#forgetting-validateantiforgerytoken)
+    - [Forgetting to repopulate categories](#forgetting-to-repopulate-categories)
+    - [Checking only `CategoryId > 0`](#checking-only-categoryid--0)
+    - [Mutating before ownership is proven](#mutating-before-ownership-is-proven)
+    - [Using a hidden edit button as authorization](#using-a-hidden-edit-button-as-authorization)
+    - [Calling `SaveChangesAsync()` before validation is complete](#calling-savechangesasync-before-validation-is-complete)
+    - [Forgetting that ModelState preserves attempted values](#forgetting-that-modelstate-preserves-attempted-values)
+    - [Adding a migration for `EventInputModel`](#adding-a-migration-for-eventinputmodel)
+    - [Accidentally adding lifecycle behavior](#accidentally-adding-lifecycle-behavior)
 - [Checking Your Understanding](#checking-your-understanding)
 - [Summary](#summary)
 - [Checkpoint](#checkpoint)
 - [Next Lesson Preview](#next-lesson-preview)
 - [Appendix](#appendix)
-	- [Input models, domain models, and mapping strategies](#input-models-domain-models-and-mapping-strategies)
-	- [Validation architecture and invariant placement](#validation-architecture-and-invariant-placement)
-	- [Concurrent updates, optimistic concurrency, and transaction boundaries](#concurrent-updates-optimistic-concurrency-and-transaction-boundaries)
-	- [Resource-based authorization and access-control design](#resource-based-authorization-and-access-control-design)
+  - [Input models, domain models, and mapping strategies](#input-models-domain-models-and-mapping-strategies)
+  - [Validation architecture and invariant placement](#validation-architecture-and-invariant-placement)
+  - [Concurrent updates, optimistic concurrency, and transaction boundaries](#concurrent-updates-optimistic-concurrency-and-transaction-boundaries)
+  - [Resource-based authorization and access-control design](#resource-based-authorization-and-access-control-design)
 
 # Review of Last Lesson
 
 Lesson 4 established the difference between authenticated identity, role-based access, and authorization of specific actions. You integrated trusted identity services into the request pipeline, protected state changes against forgery, and compared browser evidence with isolated HTTP and database tests. Those principles provide the trust foundation for accepting editable data from an Organizer.
 
 CEMS already has a SQL Server-backed public Event catalog, search, Category filtering, deterministic 10/25/50 pagination, Event Details, Identity registration and login/logout, and the `Organizer` and `Administrator` roles. Events already reference their owning `ApplicationUser`, but Event management is still limited to Development seed data. You will add an Organizer workflow while preserving public discovery.
-
 
 # Learning Objectives
 
@@ -114,22 +113,21 @@ By the end of the lesson, you should be able to:
 
 These competencies apply across server-rendered systems and other application architectures; the project below supplies a concrete implementation setting.
 
-
 # SRS Requirements and Use Cases
 
 The approved CEMS SRS governs product behavior. **UC-005 — Create and Manage an Owned Event** is the principal use case: an authenticated Organizer creates an owned Draft Event, views owned Events, and modifies only eligible resources. You will implement Create and owned-Draft Edit with server-enforced ownership, validation, and persistence safeguards.
 
-| SRS reference | Required behavior / constraint | Lesson contribution |
-| --- | --- | --- |
-| `UC-005`, `FR-EVT-001` | Organizer creates an owned Event | Protected Create GET/POST assigns owner from authenticated identity |
-| `FR-EVT-002`, `FR-EVT-003` | New Event is Draft; required form collects title, description, Category, location, start/end date-time, and capacity | Explicit Draft assignment and purpose-specific form |
-| `FR-EVT-004`, `BR-EVT-001`, `BR-EVT-003`, `BR-EVT-004` | Reject invalid values; chronological, capacity, and Category rules hold | Layered validation before persistence |
-| `FR-EVT-005` | Organizer sees owned Events of all statuses | Ownership-filtered Manage list |
-| `FR-EVT-006` | Organizer modifies eligible owned Event | Draft-only Edit GET/POST and server-side eligibility query |
-| `FR-ACC-006`, `BR-AUT-001`, `BR-AUT-002`, `BR-AUT-004`, `NFR-SEC-001–003` | Protected capabilities, ownership, server authority and safe mutations | Role policies, owner query, and antiforgery on POST |
-| `NFR-USA-002`, `NFR-ACC-001–003`, `NFR-COM-002` | Understandable, accessible, responsive forms and feedback | Semantic controls, retained input, validation display and manual viewport/keyboard checks |
-| `NFR-REL-001–002`, `NFR-SEC-004` | Durable valid writes, no partially applied rejected changes, secret-safe configuration | Persist only after successful checks; reuse protected setup |
-| `AC-003`, `AC-005`, `AC-008–011` | Final product meets Organizer workflow, integrity, persistence, error, test, and quality expectations | Verify the Organizer Create and owned-Draft Edit workflow |
+| SRS reference                                                             | Required behavior / constraint                                                                                       | Lesson contribution                                                                       |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `UC-005`, `FR-EVT-001`                                                    | Organizer creates an owned Event                                                                                     | Protected Create GET/POST assigns owner from authenticated identity                       |
+| `FR-EVT-002`, `FR-EVT-003`                                                | New Event is Draft; required form collects title, description, Category, location, start/end date-time, and capacity | Explicit Draft assignment and purpose-specific form                                       |
+| `FR-EVT-004`, `BR-EVT-001`, `BR-EVT-003`, `BR-EVT-004`                    | Reject invalid values; chronological, capacity, and Category rules hold                                              | Layered validation before persistence                                                     |
+| `FR-EVT-005`                                                              | Organizer sees owned Events of all statuses                                                                          | Ownership-filtered Manage list                                                            |
+| `FR-EVT-006`                                                              | Organizer modifies eligible owned Event                                                                              | Draft-only Edit GET/POST and server-side eligibility query                                |
+| `FR-ACC-006`, `BR-AUT-001`, `BR-AUT-002`, `BR-AUT-004`, `NFR-SEC-001–003` | Protected capabilities, ownership, server authority and safe mutations                                               | Role policies, owner query, and antiforgery on POST                                       |
+| `NFR-USA-002`, `NFR-ACC-001–003`, `NFR-COM-002`                           | Understandable, accessible, responsive forms and feedback                                                            | Semantic controls, retained input, validation display and manual viewport/keyboard checks |
+| `NFR-REL-001–002`, `NFR-SEC-004`                                          | Durable valid writes, no partially applied rejected changes, secret-safe configuration                               | Persist only after successful checks; reuse protected setup                               |
+| `AC-003`, `AC-005`, `AC-008–011`                                          | Final product meets Organizer workflow, integrity, persistence, error, test, and quality expectations                | Verify the Organizer Create and owned-Draft Edit workflow                                 |
 
 **Acceptance contract:** An authenticated Organizer views owned Events, creates a valid Draft with server-assigned owner and status, and edits eligible owned Drafts. Invalid submissions retain usable feedback and leave persisted records unchanged. Requests targeting foreign-owned or ineligible Events are rejected; public browsing and authentication continue to operate.
 
@@ -157,7 +155,7 @@ Select **Edit** on an owned Draft to revise its permitted fields. Direct request
 
 ## Inspect the inherited solution
 
-Inspect your existing ***Campus Events*** solution before making changes.
+Inspect your existing **_Campus Events_** solution before making changes.
 
 Make sure that you staged and commited the previous lesson:
 
@@ -391,83 +389,83 @@ Append these styles below the existing account and navigation rules.
 
 ```css
 .page-heading {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	margin-bottom: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .page-heading > div {
-	flex: 1 1 18rem;
-	min-width: 0;
+  flex: 1 1 18rem;
+  min-width: 0;
 }
 
 .page-heading h1 {
-	margin-bottom: 0.25rem;
+  margin-bottom: 0.25rem;
 }
 
 .page-heading p {
-	margin: 0;
+  margin: 0;
 }
 
 .event-management-list {
-	display: grid;
-	gap: 1rem;
+  display: grid;
+  gap: 1rem;
 }
 
 .event-management-item {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: start;
-	justify-content: space-between;
-	gap: 1rem;
-	padding: 1rem;
-	border: 1px solid #d0d7de;
-	border-radius: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #d0d7de;
+  border-radius: 0.35rem;
 }
 
 .event-management-item > div {
-	flex: 1 1 20rem;
-	min-width: 0;
+  flex: 1 1 20rem;
+  min-width: 0;
 }
 
 .event-management-item h2 {
-	margin-top: 0;
-	overflow-wrap: anywhere;
+  margin-top: 0;
+  overflow-wrap: anywhere;
 }
 
 .event-meta {
-	display: grid;
-	gap: 0.5rem;
-	margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
 }
 
 .event-meta > div {
-	display: grid;
-	grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
-	gap: 0.5rem;
+  display: grid;
+  grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
+  gap: 0.5rem;
 }
 
 .event-meta dt {
-	font-weight: 700;
+  font-weight: 700;
 }
 
 .event-meta dd {
-	margin: 0;
-	overflow-wrap: anywhere;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 40rem) {
-	.event-meta > div {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.1rem;
-	}
+  .event-meta > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
 
-	.event-management-item .button-secondary {
-		width: 100%;
-	}
+  .event-management-item .button-secondary {
+    width: 100%;
+  }
 }
 ```
 
@@ -758,26 +756,26 @@ Append these Event-specific rules to the existing stylesheet:
 
 ```css
 .event-form {
-	width: min(100%, 42rem);
-	display: grid;
-	gap: 1rem;
+  width: min(100%, 42rem);
+  display: grid;
+  gap: 1rem;
 }
 
 .event-description {
-	min-height: 8rem;
-	resize: vertical;
+  min-height: 8rem;
+  resize: vertical;
 }
 
 .form-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 @media (max-width: 40rem) {
-	.form-actions > * {
-		flex: 1 1 100%;
-	}
+  .form-actions > * {
+    flex: 1 1 100%;
+  }
 }
 ```
 
@@ -1424,7 +1422,6 @@ public class EventsController : Controller
 }
 ```
 
-
 # Guided Discussion
 
 The management list, Create form, and Draft Edit flow apply the same trust boundary: the browser proposes editable values, while the server determines ownership, eligibility, and permitted persistence.
@@ -1433,13 +1430,13 @@ The management list, Create form, and Draft Edit flow apply the same trust bound
 
 A form interaction spans distinct HTTP requests, even when users experience it as a single task. A GET renders an editable representation; a POST submits a proposed change; a successful POST redirects to a GET of the management page. This **POST/Redirect/GET (PRG)** sequence gives refresh and navigation a stable retrieval endpoint after a successful write. A rejected POST instead returns the form with the submitted model and validation errors so the user can repair the request without losing context.
 
-| Request | Server decision | Observable result |
-| --- | --- | --- |
-| `GET /Events/Create` | Check Organizer access and load Categories | Empty form with available choices |
-| Invalid `POST /Events/Create` | Bind, validate and reject without saving | Form with attempted values and field feedback |
-| Valid `POST /Events/Create` | Assign trusted fields, persist and redirect | Fresh `GET /Events/Manage` reflects the owned Draft |
-| `GET /Events/Edit/{id}` | Verify current owner and Draft status | Populated edit form or inaccessible resource |
-| `POST /Events/Edit/{id}` | Recheck owner/status and validate proposed fields | Persist allowed changes or preserve stored values |
+| Request                       | Server decision                                   | Observable result                                   |
+| ----------------------------- | ------------------------------------------------- | --------------------------------------------------- |
+| `GET /Events/Create`          | Check Organizer access and load Categories        | Empty form with available choices                   |
+| Invalid `POST /Events/Create` | Bind, validate and reject without saving          | Form with attempted values and field feedback       |
+| Valid `POST /Events/Create`   | Assign trusted fields, persist and redirect       | Fresh `GET /Events/Manage` reflects the owned Draft |
+| `GET /Events/Edit/{id}`       | Verify current owner and Draft status             | Populated edit form or inaccessible resource        |
+| `POST /Events/Edit/{id}`      | Recheck owner/status and validate proposed fields | Persist allowed changes or preserve stored values   |
 
 The redirect completes a successful mutation with a fresh management-page GET; invalid submissions return the bound form with field feedback and retain stored Event values.
 
@@ -1455,12 +1452,12 @@ The general principle is to treat request models as operation contracts rather t
 
 Different checks answer different questions. They should cooperate rather than substitute for one another.
 
-| Layer | Organizer workflow example | Responsibility |
-| --- | --- | --- |
-| Field-level | Required title, description, location, date/time and positive capacity | Reject absent or individually invalid proposed values |
-| Cross-field | End must follow start | Validate a relationship between submitted values |
-| Database-backed | Submitted `CategoryId` refers to an existing Category | Establish current reference validity with trusted data |
-| Relational constraint | Event's Category foreign key | Protect stored relationships even when application validation is missing or overtaken by another write |
+| Layer                 | Organizer workflow example                                             | Responsibility                                                                                         |
+| --------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Field-level           | Required title, description, location, date/time and positive capacity | Reject absent or individually invalid proposed values                                                  |
+| Cross-field           | End must follow start                                                  | Validate a relationship between submitted values                                                       |
+| Database-backed       | Submitted `CategoryId` refers to an existing Category                  | Establish current reference validity with trusted data                                                 |
+| Relational constraint | Event's Category foreign key                                           | Protect stored relationships even when application validation is missing or overtaken by another write |
 
 Data Annotations express straightforward property rules; `IValidatableObject` supports the chronology rule across fields; the controller checks Category existence; SQL Server enforces the configured foreign key. Check the Category reference against the persisted Categories table. Browser constraints help the user enter values, but server checks remain authoritative. These layers also have different failure presentations: a meaningful validation message can be shown before attempting persistence, whereas a database failure needs controlled handling.
 
@@ -1493,13 +1490,13 @@ Authenticated request
 
 A previously opened form supplies proposed values, while the server's resource query supplies ownership and eligibility at the time of retrieval. This separation makes a forged ID and a stale Edit form follow the same protected mutation path.
 
-| Organizer access | Owns Event | Current status | Valid input | Result |
-| --- | --- | --- | --- | --- |
-| Allowed | Yes | Draft | Yes | Save permitted fields |
-| Allowed | Yes | Draft | No | Redisplay validation errors |
-| Allowed | No | Draft | Yes | Reject access |
-| Allowed | Yes | Published or Cancelled | Yes | Reject ineligible Edit |
-| Denied | Any | Any | Any | Reject protected request |
+| Organizer access | Owns Event | Current status         | Valid input | Result                      |
+| ---------------- | ---------- | ---------------------- | ----------- | --------------------------- |
+| Allowed          | Yes        | Draft                  | Yes         | Save permitted fields       |
+| Allowed          | Yes        | Draft                  | No          | Redisplay validation errors |
+| Allowed          | No         | Draft                  | Yes         | Reject access               |
+| Allowed          | Yes        | Published or Cancelled | Yes         | Reject ineligible Edit      |
+| Denied           | Any        | Any                    | Any         | Reject protected request    |
 
 ## Persistence boundaries and rejected writes
 
@@ -1523,15 +1520,15 @@ Run the isolated HTTP/database regression tests for request, validation, persist
 
 ## Automated
 
-| Test / case | Behavior or boundary | Expected assertion / evidence |
-| --- | --- | --- |
-| Inherited catalog regressions (10 expected discoverable cases) | Public eligibility, search, filtering, Details, and pagination | Existing catalog contracts remain intact |
-| Inherited authentication regressions (8 expected discoverable cases) | Registration, login, logout, roles, antiforgery, and redirects | Existing account and access contracts remain intact |
-| R1 — Role and owned Manage (1 case) | Anonymous, Participant, and Organizer requests; ownership filtering | Protected access; only the signed-in Organizer's Events appear |
-| R2 — Valid Create (1 case) | Submitted fields, forged protected fields, and server assignment | New Draft belongs to the authenticated Organizer; persisted values and redirect match the contract |
-| R3 — Invalid Create (5 theory cases) | Missing Title, whitespace-only Title, invalid chronology, zero Capacity, unknown Category | Relevant validation feedback; no unintended Event insertion |
-| R4 — Disallowed Edit (3 theory cases) | Foreign Draft, owned Published, owned Cancelled; GET and POST | Ineligible resources rejected and stored records unchanged |
-| R5 — Owned Draft Edit (1 case) | Valid update followed by invalid submission | Only valid approved fields persist; owner, status, and created timestamp remain unchanged |
+| Test / case                                                          | Behavior or boundary                                                                      | Expected assertion / evidence                                                                      |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Inherited catalog regressions (10 expected discoverable cases)       | Public eligibility, search, filtering, Details, and pagination                            | Existing catalog contracts remain intact                                                           |
+| Inherited authentication regressions (8 expected discoverable cases) | Registration, login, logout, roles, antiforgery, and redirects                            | Existing account and access contracts remain intact                                                |
+| R1 — Role and owned Manage (1 case)                                  | Anonymous, Participant, and Organizer requests; ownership filtering                       | Protected access; only the signed-in Organizer's Events appear                                     |
+| R2 — Valid Create (1 case)                                           | Submitted fields, forged protected fields, and server assignment                          | New Draft belongs to the authenticated Organizer; persisted values and redirect match the contract |
+| R3 — Invalid Create (5 theory cases)                                 | Missing Title, whitespace-only Title, invalid chronology, zero Capacity, unknown Category | Relevant validation feedback; no unintended Event insertion                                        |
+| R4 — Disallowed Edit (3 theory cases)                                | Foreign Draft, owned Published, owned Cancelled; GET and POST                             | Ineligible resources rejected and stored records unchanged                                         |
+| R5 — Owned Draft Edit (1 case)                                       | Valid update followed by invalid submission                                               | Only valid approved fields persist; owner, status, and created timestamp remain unchanged          |
 
 Use the existing `CampusEvents.Tests` SQL Server fixture to create and migrate a uniquely named, isolated database with controlled seed data. It connects to Windows LocalDB `(localdb)\MSSQLLocalDB` by default or an authorized `CEMS_TEST_SQLSERVER` instance targeted at `master`, then drops its test database during cleanup.
 
@@ -2340,24 +2337,23 @@ Work through these scenarios against your local Development database.
 
 For each scenario, compare the HTTP response and relevant persisted Event state with the expected result.
 
-
-| Scenario | Prerequisites, inputs, and steps | Expected result and evidence |
-| --- | --- | --- |
-| Participant requests `/Events/Manage` | Sign in as Participant and request `/Events/Manage`. | Access denied or forbidden; no Event changes. |
-| Organizer requests `/Events/Manage` | Sign in as Organizer and request `/Events/Manage`. | Management page renders. |
-| Manage list | Create Events owned by two Organizers; view Manage as one of them. | Only the signed-in Organizer’s Events appear. |
-| Missing required Create value | Submit Create with a blank required field. | Validation message and retained values; no row inserted. |
-| End ≤ Start | Submit Create with End equal to or before Start. | Chronology error; no row inserted. |
-| Capacity ≤ 0 | Submit zero or negative Capacity. | Capacity error; no row inserted. |
-| Nonexistent Category ID | Change the submitted Category value to an absent identifier. | Category error; no row inserted. |
-| Valid Create | Submit complete, valid data as Organizer. | Redirect to Manage; new Draft has current owner and server-assigned metadata. |
-| Refresh after Create | Refresh the management page after the successful redirect. | The same created Event is present once. |
-| Owned Draft Edit GET | Open Edit for an Event owned by the signed-in Organizer in Draft status. | The form displays the Event’s editable values. |
-| Invalid owned Edit POST | Submit an invalid chronology while changing another field. | Redisplayed validation feedback; persisted Event is unchanged. |
-| Valid owned Edit POST | Submit valid changes to an owned Draft. | Redirect to Manage; editable values update and protected properties remain unchanged. |
-| Another owner’s Event ID | As one Organizer, request GET and POST Edit using another Organizer’s Event ID. | Resource access refused; foreign Event unchanged. |
-| Published/Cancelled Edit ID | Request Edit GET and POST for an owned Published or Cancelled Event. | Current Draft-only eligibility refuses the request; Event unchanged. |
-| Public catalog regression | Browse, search, filter, paginate, and open public Details after Organizer edits. | Existing discovery, page sizing, and navigation remain correct. |
+| Scenario                              | Prerequisites, inputs, and steps                                                 | Expected result and evidence                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Participant requests `/Events/Manage` | Sign in as Participant and request `/Events/Manage`.                             | Access denied or forbidden; no Event changes.                                         |
+| Organizer requests `/Events/Manage`   | Sign in as Organizer and request `/Events/Manage`.                               | Management page renders.                                                              |
+| Manage list                           | Create Events owned by two Organizers; view Manage as one of them.               | Only the signed-in Organizer’s Events appear.                                         |
+| Missing required Create value         | Submit Create with a blank required field.                                       | Validation message and retained values; no row inserted.                              |
+| End ≤ Start                           | Submit Create with End equal to or before Start.                                 | Chronology error; no row inserted.                                                    |
+| Capacity ≤ 0                          | Submit zero or negative Capacity.                                                | Capacity error; no row inserted.                                                      |
+| Nonexistent Category ID               | Change the submitted Category value to an absent identifier.                     | Category error; no row inserted.                                                      |
+| Valid Create                          | Submit complete, valid data as Organizer.                                        | Redirect to Manage; new Draft has current owner and server-assigned metadata.         |
+| Refresh after Create                  | Refresh the management page after the successful redirect.                       | The same created Event is present once.                                               |
+| Owned Draft Edit GET                  | Open Edit for an Event owned by the signed-in Organizer in Draft status.         | The form displays the Event’s editable values.                                        |
+| Invalid owned Edit POST               | Submit an invalid chronology while changing another field.                       | Redisplayed validation feedback; persisted Event is unchanged.                        |
+| Valid owned Edit POST                 | Submit valid changes to an owned Draft.                                          | Redirect to Manage; editable values update and protected properties remain unchanged. |
+| Another owner’s Event ID              | As one Organizer, request GET and POST Edit using another Organizer’s Event ID.  | Resource access refused; foreign Event unchanged.                                     |
+| Published/Cancelled Edit ID           | Request Edit GET and POST for an owned Published or Cancelled Event.             | Current Draft-only eligibility refuses the request; Event unchanged.                  |
+| Public catalog regression             | Browse, search, filter, paginate, and open public Details after Organizer edits. | Existing discovery, page sizing, and navigation remain correct.                       |
 
 <br>
 
@@ -2558,15 +2554,15 @@ Verify that Lesson 4 behavior still works:
 
 Update the working traceability record using the approved SRS identifiers. For each row, record the implementation location, verification procedure, observed result, execution date, and requirement status.
 
-| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
-| --- | --- | --- | --- | --- |
-| `UC-005`, `FR-EVT-001–003` | `EventsController.Create`, `EventInputModel`, `Create.cshtml` | Create POST/Manage GET; persisted owner, Draft status, and created timestamp | `PARTIAL` | Draft creation and server-assigned ownership implemented; additional UC-005 management behavior remains tracked |
-| `FR-EVT-005`, `BR-AUT-002` | `Manage`, `Manage.cshtml` | Unauthorized requests denied; owned list excludes foreign Events | `IMPLEMENTED—UNVERIFIED` | Owner-scoped query and role restriction |
-| `FR-EVT-004`, `BR-EVT-001`, `BR-EVT-003–004` | `EventInputModel`, Category lookup, Create/Edit POST | Rejected required/whitespace, chronology, capacity and Category inputs; unchanged Event rows | `PARTIAL` | Field, time, capacity, and Category validation implemented for Draft Create/Edit |
-| `FR-EVT-006`, `BR-AUT-004` | Edit GET/POST with ownership and Draft predicates | Owned Draft edit persists approved fields; foreign/Published/Cancelled GET/POST leave rows unchanged | `PARTIAL` | Owned-Draft Edit implemented; the wider FR-EVT-006 lifecycle scope remains tracked |
-| `NFR-SEC-003`, `NFR-REL-001–002` | Antiforgery, guarded assignments and save | Tokenless POST rejected; valid write persists; rejected mutations leave rows unchanged | `IMPLEMENTED—UNVERIFIED` | Cross-feature security and reliability remain continuing obligations |
-| `NFR-USA-002`, `NFR-ACC-001–003`, `NFR-COM-002` | Organizer Razor views and stylesheet | Keyboard focus, responsive layouts, labels, error feedback, and retained input values | `IMPLEMENTED—UNVERIFIED` | Accessible form recovery |
-| `FR-SRH-009`, `FR-ACC-001–007`, `AC-010` | Inherited catalog, Identity and cumulative test suite | Search/pagination and authentication regression outcomes | `PARTIAL` | Retained catalog and account contracts |
+| Requirement / Reference                         | Implementation / Artifact                                     | Verification / Evidence                                                                              | Status                   | Notes                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `UC-005`, `FR-EVT-001–003`                      | `EventsController.Create`, `EventInputModel`, `Create.cshtml` | Create POST/Manage GET; persisted owner, Draft status, and created timestamp                         | `PARTIAL`                | Draft creation and server-assigned ownership implemented; additional UC-005 management behavior remains tracked |
+| `FR-EVT-005`, `BR-AUT-002`                      | `Manage`, `Manage.cshtml`                                     | Unauthorized requests denied; owned list excludes foreign Events                                     | `IMPLEMENTED—UNVERIFIED` | Owner-scoped query and role restriction                                                                         |
+| `FR-EVT-004`, `BR-EVT-001`, `BR-EVT-003–004`    | `EventInputModel`, Category lookup, Create/Edit POST          | Rejected required/whitespace, chronology, capacity and Category inputs; unchanged Event rows         | `PARTIAL`                | Field, time, capacity, and Category validation implemented for Draft Create/Edit                                |
+| `FR-EVT-006`, `BR-AUT-004`                      | Edit GET/POST with ownership and Draft predicates             | Owned Draft edit persists approved fields; foreign/Published/Cancelled GET/POST leave rows unchanged | `PARTIAL`                | Owned-Draft Edit implemented; the wider FR-EVT-006 lifecycle scope remains tracked                              |
+| `NFR-SEC-003`, `NFR-REL-001–002`                | Antiforgery, guarded assignments and save                     | Tokenless POST rejected; valid write persists; rejected mutations leave rows unchanged               | `IMPLEMENTED—UNVERIFIED` | Cross-feature security and reliability remain continuing obligations                                            |
+| `NFR-USA-002`, `NFR-ACC-001–003`, `NFR-COM-002` | Organizer Razor views and stylesheet                          | Keyboard focus, responsive layouts, labels, error feedback, and retained input values                | `IMPLEMENTED—UNVERIFIED` | Accessible form recovery                                                                                        |
+| `FR-SRH-009`, `FR-ACC-001–007`, `AC-010`        | Inherited catalog, Identity and cumulative test suite         | Search/pagination and authentication regression outcomes                                             | `PARTIAL`                | Retained catalog and account contracts                                                                          |
 
 **Evidence context:** Run `dotnet build` and `dotnet test`, record the test results, and compare the manual inspector output with the expected scenarios. Both are necessary to evidence that requirements have been implemented and verified.
 
@@ -2657,30 +2653,28 @@ Complete the exercises in order using the working Organizer Create/Edit checkpoi
 
 **Challenge (optional):** Describe the additional persisted information needed to enforce a Published-Event capacity floor based on active registrations.
 
-
 # Troubleshooting Common Problems
 
-| Symptom | Likely cause / diagnosis | Correction / verification |
-| --- | --- | --- |
-| Public Events suddenly require Organizer role | Controller-level `[Authorize(Roles = ...)]` unintentionally covers public actions. | Keep role authorization on management actions only; recheck anonymous catalog. |
-| Form binds owner or status from browser | Persisted `Event` used as input contract, allowing overposting. | Bind `EventInputModel`; map allowlisted fields explicitly. |
-| Hidden owner/status fields can be changed | Hidden inputs are still untrusted client fields. | Remove protected inputs and set owner/Status on server; try tampering test. |
-| State-changing POST lacks antiforgery | Missing token attribute or form antiforgery markup. | Restore token generation/validation; verify tokenless POST fails. |
-| Category dropdown disappears after invalid POST | Options are not repopulated before redisplaying form. | Call `PopulateCategoryOptionsAsync(model)` before `View(model)`. |
-| Nonexistent positive Category ID is accepted | Numeric range check is mistaken for database existence. | Use `AnyAsync` and an invalid Category-ID request to verify rejection. |
-| Foreign-owned Event is changed | Mutation occurs before server rechecks owner and eligibility. | Requery by authenticated owner and Draft state before writing; verify unchanged DB. |
-| Direct Edit URL bypasses button visibility | UI-only Edit hiding is mistaken for access control. | Enforce ownership and Draft eligibility in GET and POST and test direct requests. |
-| Rejected request partially persists fields | SaveChanges runs before validation and authorization finish. | Perform all checks before mutation/save; compare before/after Event fields. |
-| Failed form loses attempted input | POST redisplays a fresh empty model. | Return submitted input model with ModelState errors and rebuilt options. |
-| Unexpected migration for `EventInputModel` | Transient request model has been treated as an EF entity. | Remove accidental DbSet/entity registration; inspect generated migration before applying. |
-| Unexpected lifecycle commands appear in the Organizer workflow | The controller exposes operations beyond the current Draft Create/Edit contract. | Restrict the implemented Organizer actions to the specified Create/Edit workflow and keep existing public actions accessible. |
+| Symptom                                                        | Likely cause / diagnosis                                                           | Correction / verification                                                                                                     |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Public Events suddenly require Organizer role                  | Controller-level `[Authorize(Roles = ...)]` unintentionally covers public actions. | Keep role authorization on management actions only; recheck anonymous catalog.                                                |
+| Form binds owner or status from browser                        | Persisted `Event` used as input contract, allowing overposting.                    | Bind `EventInputModel`; map allowlisted fields explicitly.                                                                    |
+| Hidden owner/status fields can be changed                      | Hidden inputs are still untrusted client fields.                                   | Remove protected inputs and set owner/Status on server; try tampering test.                                                   |
+| State-changing POST lacks antiforgery                          | Missing token attribute or form antiforgery markup.                                | Restore token generation/validation; verify tokenless POST fails.                                                             |
+| Category dropdown disappears after invalid POST                | Options are not repopulated before redisplaying form.                              | Call `PopulateCategoryOptionsAsync(model)` before `View(model)`.                                                              |
+| Nonexistent positive Category ID is accepted                   | Numeric range check is mistaken for database existence.                            | Use `AnyAsync` and an invalid Category-ID request to verify rejection.                                                        |
+| Foreign-owned Event is changed                                 | Mutation occurs before server rechecks owner and eligibility.                      | Requery by authenticated owner and Draft state before writing; verify unchanged DB.                                           |
+| Direct Edit URL bypasses button visibility                     | UI-only Edit hiding is mistaken for access control.                                | Enforce ownership and Draft eligibility in GET and POST and test direct requests.                                             |
+| Rejected request partially persists fields                     | SaveChanges runs before validation and authorization finish.                       | Perform all checks before mutation/save; compare before/after Event fields.                                                   |
+| Failed form loses attempted input                              | POST redisplays a fresh empty model.                                               | Return submitted input model with ModelState errors and rebuilt options.                                                      |
+| Unexpected migration for `EventInputModel`                     | Transient request model has been treated as an EF entity.                          | Remove accidental DbSet/entity registration; inspect generated migration before applying.                                     |
+| Unexpected lifecycle commands appear in the Organizer workflow | The controller exposes operations beyond the current Draft Create/Edit contract.   | Restrict the implemented Organizer actions to the specified Create/Edit workflow and keep existing public actions accessible. |
 
 Use the following focused walkthroughs to diagnose symptoms that need code or environment-specific inspection.
 
 <br>
 
 ## Diagnostic walkthroughs
-
 
 <br>
 
@@ -2726,8 +2720,8 @@ and map permitted values deliberately.
 Do not add:
 
 ```html
-<input type="hidden" name="OrganizerId" ...>
-<input type="hidden" name="Status" ...>
+<input type="hidden" name="OrganizerId" ... />
+<input type="hidden" name="Status" ... />
 ```
 
 Those values would still come from the browser.
@@ -2836,7 +2830,6 @@ Keep `EventInputModel` in `ViewModels` as a request-specific contract over the e
 
 Render the owned-Event list and the Draft Edit action using the existing status and ownership fields. Provide Create and Edit links for the operations implemented here. The management page uses the current Event status to determine the available editing action.
 
-
 # Checking Your Understanding
 
 Explain your reasoning before revealing each answer.
@@ -2897,17 +2890,15 @@ The Event may have changed since the GET, or the POST may target a different ID.
 
 <details><summary>How can you verify that a rejected POST preserved the stored Event?</summary>
 
-Issue an invalid POST, inspect the rejection response, and compare the affected database rows before and after the request. 
+Issue an invalid POST, inspect the rejection response, and compare the affected database rows before and after the request.
 
 </details>
-
 
 # Summary
 
 You **analyzed multi-request form lifecycles** by separating retrieval, untrusted submission, server decisions, persistence, and redirection. You **designed purpose-specific input contracts** and explained how their restricted fields reduce overposting while protected values remain server-controlled. You **compared complementary validation layers**, locating local field rules, cross-field invariants, current persisted references, and relational constraints at their appropriate boundaries.
 
 You **evaluated rejection paths** that retain attempted input and explanatory feedback without applying partial changes. You **distinguished access levels**—authenticated identity, role permission, ownership, and resource eligibility—and explained why current state must be reloaded immediately before a mutation. You **applied request-forgery and redirect-after-write patterns** without confusing either with authorization. You **designed and interpreted repeatable HTTP/database tests** for success, denial, boundary, and regression cases, while recognizing the limits of automated versus direct interface observation. Finally, you **practiced incremental engineering discipline** through focused changes, accessible presentation checks, traceable evidence, and reviewed repository history. These patterns transfer to other application stacks and persistence technologies.
-
 
 # Checkpoint
 
@@ -2924,7 +2915,6 @@ You **evaluated rejection paths** that retain attempted input and explanatory fe
 
 **Resulting application checkpoint:** The Organizer workflow creates an owned Draft, lists owned Events across statuses, and edits owned Draft Events. Edit rejects Published and Cancelled Events and resources owned by another Organizer.
 
-
 # Next Lesson Preview
 
 Lesson 6 adds **Event Lifecycle, Business Rules, and Protected Mutations** to the owned Event workflow. You will implement controlled Draft-to-Published and Published-to-Cancelled transitions, Draft deletion with confirmation, and lifecycle-aware Edit eligibility while reusing the role, ownership, validation, antiforgery, and persistence boundaries established here.
@@ -2935,13 +2925,13 @@ Lesson 6 adds **Event Lifecycle, Business Rules, and Protected Mutations** to th
 
 The Organizer forms accept browser-editable properties through `EventInputModel`. The controller maps authorized, validated values to `Event`. This division separates the **request contract** from the **persistence model**. Both can evolve independently: adding a server-generated audit field to `Event`, for example, should not silently add a field that the browser can control.
 
-| Approach | Benefit | Risk or cost | Applicability to Organizer forms |
-| --- | --- | --- | --- |
-| Bind the persistence entity directly | Few types and assignments | Makes persisted properties easier to expose, and couples requests to schema changes | Exposes broader input surface |
-| One allowlisted input model for Create and Edit | Explicit editable surface, less duplicated form logic | Shared constraints may become awkward if the operations diverge | Selected for Create and Draft Edit |
-| Separate Create and Edit input models | Clear operation-specific validation and allowed fields | More classes and mapping code | Useful when operations acquire distinct requirements |
-| Explicit manual mapping | Property assignments are visible and reviewable | Repetition with many fields | Appropriate for small protected mutations |
-| Mapping library | Standardizes repetitive mappings | Configuration can conceal unintended property transfer | Requires explicit allowlist review |
+| Approach                                        | Benefit                                                | Risk or cost                                                                        | Applicability to Organizer forms                     |
+| ----------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Bind the persistence entity directly            | Few types and assignments                              | Makes persisted properties easier to expose, and couples requests to schema changes | Exposes broader input surface                        |
+| One allowlisted input model for Create and Edit | Explicit editable surface, less duplicated form logic  | Shared constraints may become awkward if the operations diverge                     | Selected for Create and Draft Edit                   |
+| Separate Create and Edit input models           | Clear operation-specific validation and allowed fields | More classes and mapping code                                                       | Useful when operations acquire distinct requirements |
+| Explicit manual mapping                         | Property assignments are visible and reviewable        | Repetition with many fields                                                         | Appropriate for small protected mutations            |
+| Mapping library                                 | Standardizes repetitive mappings                       | Configuration can conceal unintended property transfer                              | Requires explicit allowlist review                   |
 
 A **view model** describes data a particular view needs; an **input model** identifies values accepted from a request; a **domain entity** represents persisted application state; a **DTO** transfers selected data between boundaries. A class can play more than one role, but naming and responsibility remain useful design distinctions. The management page may render an `Event` query, while a mutation benefits from a narrower input contract.
 
@@ -2953,13 +2943,13 @@ The Create workflow combines property checks, chronology, an existing Category l
 
 Declarative attributes are concise for stable local rules such as required data and ranges. Cross-field validation can be expressed by an object-level validator. Database-backed rules need data access and an explicit decision about how failure is returned to the user. A dedicated validation service becomes useful when several controllers or operations must enforce the same rule and the rule is difficult to keep consistent in each caller; it also introduces a boundary and dependencies that must be tested.
 
-| Rule | Application layer | Persistence safeguard |
-| --- | --- | --- |
-| Title is present | Field-level model validation with useful feedback | Column nullability may reject null, but not every empty/whitespace policy |
-| End follows start | Cross-field validation | An additional check constraint is possible if required |
-| Category exists | Query current Categories and add a field error | Foreign key rejects a nonexistent reference |
-| Authenticated Organizer owns Event | Authorized, scoped resource lookup | A foreign key does not itself enforce current-user ownership |
-| Event is Draft for this Edit | Current-state operation predicate | A status column alone does not enforce a caller's workflow permission |
+| Rule                               | Application layer                                 | Persistence safeguard                                                     |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- |
+| Title is present                   | Field-level model validation with useful feedback | Column nullability may reject null, but not every empty/whitespace policy |
+| End follows start                  | Cross-field validation                            | An additional check constraint is possible if required                    |
+| Category exists                    | Query current Categories and add a field error    | Foreign key rejects a nonexistent reference                               |
+| Authenticated Organizer owns Event | Authorized, scoped resource lookup                | A foreign key does not itself enforce current-user ownership              |
+| Event is Draft for this Edit       | Current-state operation predicate                 | A status column alone does not enforce a caller's workflow permission     |
 
 Express each rule at the layers responsible for its user feedback and persisted integrity. A database foreign key protects consistency; an application error makes recovery understandable. When extending a design, assign each invariant an owner and define the result of failure. Compare both paths in tests rather than assuming validation attributes alone cover every write.
 
@@ -2989,10 +2979,10 @@ The Organizer role gate determines whether a signed-in user may access the Organ
 
 For this small feature, an owner-and-status predicate in each read and write path is easy to inspect. As operations multiply, repeating predicates in many controllers creates a consistency risk. A policy or resource-authorization handler can centralize a named rule, provided it is evaluated against the actual current resource and the call site still enforces the outcome. Alternatively, a carefully designed application service can own the resource lookup and authorized mutation together. Additional indirection is useful when it reduces repeated policy logic rather than merely relocating code.
 
-| Design | Advantage | Review concern |
-| --- | --- | --- |
-| Inline scoped query | Clear SQL filtering and one direct path to a protected record | Keep predicates consistent across GET, POST, and later commands |
-| Resource authorization handler | Reusable explicit policy over a selected resource | Ensure the resource is loaded and the handler is invoked on each operation |
-| Application service operation | Can couple authorization, domain rule, and mutation | Keep dependencies and failure contracts understandable |
+| Design                         | Advantage                                                     | Review concern                                                             |
+| ------------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Inline scoped query            | Clear SQL filtering and one direct path to a protected record | Keep predicates consistent across GET, POST, and later commands            |
+| Resource authorization handler | Reusable explicit policy over a selected resource             | Ensure the resource is loaded and the handler is invoked on each operation |
+| Application service operation  | Can couple authorization, domain rule, and mutation           | Keep dependencies and failure contracts understandable                     |
 
 For a foreign-owned Event, the controller returns `EventNotFound()` and keeps its details private. Applications sometimes choose a generic NotFound response to avoid revealing whether a protected ID exists; others distinguish forbidden access when existence is intentionally public. The important property is **consistent enforcement**, with no changes to unauthorized records. Link visibility and form controls remain presentation choices, never substitutes for server authority.

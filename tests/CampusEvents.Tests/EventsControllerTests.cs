@@ -425,6 +425,42 @@ public class EventsControllerTests
 	}
 
 	[Fact]
+	public async Task Index_EmptyCatalog_ReturnsUsableEmptyPage()
+	{
+		var clock = FixedClock();
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		await using var context = database.CreateContext();
+		var controller = CreateController(context, clock);
+		var view = Assert.IsType<ViewResult>(await controller.Index(null, null, 1, 10));
+		var model = Assert.IsType<EventSearchViewModel>(view.Model);
+		Assert.Empty(model.Events);
+		Assert.Equal(0, model.TotalCount);
+		Assert.Equal(1, model.CurrentPage);
+	}
+	[Fact]
+	public async Task Index_SearchWithoutMatches_DoesNotExposeDraftsOrCancelledEvents()
+	{
+		var clock = FixedClock();
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		await using (var seed = database.CreateContext())
+		{
+			var category = new Category { Name = "Hidden" };
+			var owner = new ApplicationUser { Id = "hidden-owner", DisplayName = "Owner" };
+			seed.Categories.Add(category);
+			seed.Users.Add(owner);
+			await seed.SaveChangesAsync();
+			seed.Events.AddRange(
+				MakeEvent("Secret Draft", EventStatus.Draft, clock.GetLocalNow().DateTime.AddDays(1), category.Id, owner.Id),
+				MakeEvent("Secret Cancelled", EventStatus.Cancelled, clock.GetLocalNow().DateTime.AddDays(2), category.Id, owner.Id));
+			await seed.SaveChangesAsync();
+		}
+		await using var context = database.CreateContext();
+		var view = Assert.IsType<ViewResult>(await CreateController(context, clock).Index("Secret", null, 1, 10));
+		var model = Assert.IsType<EventSearchViewModel>(view.Model);
+		Assert.Empty(model.Events);
+		Assert.Equal(0, model.TotalCount);
+	}
+	[Fact]
 	public async Task Details_PublishedEvent_ProvidesCapacityModel()
 	{
 		var clock = FixedClock();

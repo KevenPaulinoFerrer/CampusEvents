@@ -108,12 +108,12 @@ public class AccountController : Controller
 
 		return RedirectToAction("Index", "Events");
 	}
-
 	[HttpGet]
 	[AllowAnonymous]
 	public IActionResult AccessDenied()
 	{
 		Response.StatusCode = StatusCodes.Status403Forbidden;
+
 		return View();
 	}
 }

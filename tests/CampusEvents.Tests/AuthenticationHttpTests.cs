@@ -276,7 +276,7 @@ public class AuthenticationHttpTests
 			$"Response body:\n{responseBody}");
 
 		Assert.Contains(
-			"You do not have permission to access this page.",
+			"Access denied",
 			responseBody);
 	}
 
@@ -1156,6 +1156,36 @@ public class AuthenticationHttpTests
 		}
 	}
 
+	[Fact]
+	public async Task Anonymous_PublicCatalog_RemainsAccessible()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		using var browser = CreateBrowserClient(host);
+		using var response = await browser.GetAsync("/Events");
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Contains("text/html", response.Content.Headers.ContentType?.MediaType ?? "");
+	}
+	[Fact]
+	public async Task Organizer_CrossOwnerPublishRefusal_DoesNotChangePersistedEvent()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		var ownerId = await CreateRoleUserAsync(host, "owner-boundary@example.test", "Owner", RoleNames.Organizer);
+		await CreateRoleUserAsync(host, "foreign-boundary@example.test", "Foreign", RoleNames.Organizer);
+		var seeded = await CreateOwnedEventAsync(host, ownerId, EventStatus.Draft, "Protected Draft");
+		using var browser = CreateBrowserClient(host);
+		await SignInAsAsync(browser, "foreign-boundary@example.test");
+		var token = await AntiforgeryTokenAsync(browser, "/Events/Manage");
+		using var response = await browser.PostAsync($"/Events/Publish/{seeded.EventId}",
+			new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }));
+		Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+		using var scope = host.Services.CreateScope();
+		var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+		var persisted = await context.Events.AsNoTracking().SingleAsync(e => e.Id == seeded.EventId);
+		Assert.Equal(EventStatus.Draft, persisted.Status);
+		Assert.Equal(ownerId, persisted.OrganizerId);
+	}
 	[Fact]
 	public async Task EveryStateChangingPost_RejectsMissingAntiforgeryToken()
 	{
