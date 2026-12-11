@@ -99,13 +99,21 @@ public class AccountController : Controller
 
 		return View(model);
 	}
-    [HttpPost]
-    [Authorize]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Logout()
-    {
-        await _signInManager.SignOutAsync();
+	[HttpPost]
+	[Authorize]
+	[ValidateAntiForgeryToken]
+	public async Task<IActionResult> Logout()
+	{
+		await _signInManager.SignOutAsync();
 
-        return RedirectToAction("Index", "Events");
-    }
+		return RedirectToAction("Index", "Events");
+	}
+
+	[HttpGet]
+	[AllowAnonymous]
+	public IActionResult AccessDenied()
+	{
+		Response.StatusCode = StatusCodes.Status403Forbidden;
+		return View();
+	}
 }
